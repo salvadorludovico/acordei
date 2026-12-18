@@ -34,8 +34,10 @@ Tomadas sem consulta ao dono, que pediu para não ser perguntado. Para mudar uma
 
 ## Personagens
 
-Quatro, a partir das imagens do dono: Louva Madruga (louva-a-deus de camiseta preta), Sapo de Gala (sapo de smoking e gravata borboleta), Lagarto Solar (lagarto de terno e óculos escuros) e Seu Cágado (tartaruga barbuda de roupa escura). Cada um tem três poses (parado, dormindo, acordado), usadas na tela Hoje. Os sprites são feitos à mão em código (`scripts/gerar-sprites.mjs`): o Gemini de imagem estava sem cota na chave disponível (plano gratuito, limite 0). As imagens originais não estão no repositório.
+Oito, em três poses cada (parado, dormindo, acordado). Os quatro primeiros vêm das imagens do dono: Louva Madruga, Sapo de Gala, Lagarto Solar e Seu Cágado. Os outros quatro são originais, nos arquétipos que o dono indicou: Gnomo Fagulha (gnomo inventor de cabelo e barba vermelhos, com faixa e lente verde), Orcão Presa-Mansa (orc grande de presas, cabelo preto, barba trançada e colar de dente e garra), Tio Barbalaranja (anão velho de nariz redondo, barba e sobrancelhas laranja, rindo) e Gobi Tremelique (goblin magro de orelhas e nariz compridos, sorriso nervoso). Os sprites são feitos à mão em código (`scripts/gerar-sprites.mjs`): o Gemini de imagem estava sem cota na chave disponível (plano gratuito, limite 0). As imagens de referência não estão no repositório. A lista de ids também está em `firestore.rules`.
 
 ## Visual
 
-Inspirado no Habitica: roxo suave e pouco saturado, cartões grossos com sombra dura, fonte pixel só em títulos e horas, sem gráficos decorativos. Mobile primeiro, instalável (PWA).
+Fantasia de jogo de cartas, em tom próprio: fundo roxo-marinho muito escuro, madeira escura na barra de abas, cartões em pergaminho escuro (marrom quente) com moldura grossa e brilho de pedra, dourado quente com brilho suave nos títulos, horas e botão, azul mágico no escudo e verde de feitiço reservado a detalhes. Fonte pixel só em títulos e horas, sem gráficos decorativos, mobile primeiro, instalável (PWA). Texto claro sobre fundos escuros por escolha: uma tela clara ofusca às 6 da manhã.
+
+Contraste conferido (WCAG, mínimo AA de 4,5): texto/cartão 11,2; texto secundário/cartão 7,1 (6,0 no cartão destacado); dourado/cartão destacado 7,3; texto do botão/dourado 8,7 a 12,7; erro/cartão 6,7; azul/cartão 6,9.

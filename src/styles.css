@@ -1,15 +1,20 @@
 :root {
-  --bg: #2b2146;
-  --bg2: #352a57;
-  --card: #43376d;
-  --card2: #4e4180;
-  --line: #181028;
-  --tx: #f2eefb;
-  --tx2: #b9aed6;
-  --ouro: #f0c35e;
-  --ouro-esc: #b88a2b;
-  --verde: #8fcf9d;
-  --erro: #f0909f;
+  /* Madeira escura e roxo-marinho, dourado quente, pergaminho envelhecido. Contraste conferido (AA) em docs/decisoes.md */
+  --bg: #15101f;
+  --bg2: #221a2e;
+  --madeira: #2a1d14;
+  --card: #3b2c22;
+  --card2: #4b3727;
+  --line: #0c0709;
+  --pedra: rgba(255, 233, 186, .10);
+  --tx: #f6ead0;
+  --tx2: #cdbb98;
+  --ouro: #ffc94d;
+  --ouro-esc: #9c6a17;
+  --brilho: 0 0 10px rgba(255, 190, 60, .45);
+  --verde: #8fe07a;
+  --azul: #7ec0ff;
+  --erro: #ff9d8f;
   --px: "Press Start 2P", ui-monospace, monospace;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -22,7 +27,7 @@ h1, h2, p { margin: 0; }
 img.sprite { image-rendering: pixelated; flex: none; display: block; }
 
 .px { font-family: var(--px); font-weight: 400; line-height: 1.5; letter-spacing: 0; }
-h1.px { font-size: 18px; color: var(--ouro); text-shadow: 3px 3px 0 var(--line); }
+h1.px { font-size: 18px; color: var(--ouro); text-shadow: 3px 3px 0 var(--line), var(--brilho); }
 .px.pequeno { font-size: 11px; }
 
 .tela { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(92px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
@@ -38,10 +43,10 @@ h1.px { font-size: 18px; color: var(--ouro); text-shadow: 3px 3px 0 var(--line);
 .titulo-secao { font-family: var(--px); font-size: 10px; font-weight: 400; color: var(--tx2); margin-top: 6px; line-height: 1.6; }
 
 /* Cartões grossos com sombra dura, no jeito dos jogos pixelados */
-.cartao { background: var(--card); border: 3px solid var(--line); border-radius: 6px; box-shadow: 0 4px 0 var(--line), inset 0 0 0 2px rgba(255, 255, 255, .07); padding: 12px; color: var(--tx); text-align: left; width: 100%; }
-.cartao.destaque { background: var(--card2); box-shadow: 0 4px 0 var(--line), inset 0 0 0 2px rgba(240, 195, 94, .45); }
+.cartao { background: var(--card); border: 3px solid var(--line); border-radius: 6px; box-shadow: 0 4px 0 var(--line), inset 0 0 0 2px var(--pedra); padding: 12px; color: var(--tx); text-align: left; width: 100%; }
+.cartao.destaque { background: var(--card2); box-shadow: 0 4px 0 var(--line), inset 0 0 0 2px rgba(255, 201, 77, .55); }
 button.cartao.clicavel { cursor: pointer; }
-button.cartao.clicavel:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line), inset 0 0 0 2px rgba(255, 255, 255, .07); }
+button.cartao.clicavel:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line), inset 0 0 0 2px var(--pedra); }
 .lista { display: flex; flex-direction: column; gap: 10px; }
 .linha { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; }
 .linha .nome { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; overflow-wrap: anywhere; }
@@ -49,10 +54,10 @@ button.cartao.clicavel:active { transform: translateY(3px); box-shadow: 0 1px 0 
 .linha.dorme { opacity: .72; }
 .pos { width: 30px; text-align: center; font-family: var(--px); font-size: 10px; color: var(--tx2); display: grid; place-items: center; }
 .pos.ouro, .ouro { color: var(--ouro); }
-.hora { font-family: var(--px); color: var(--ouro); font-size: 26px; text-shadow: 2px 2px 0 var(--line); }
+.hora { font-family: var(--px); color: var(--ouro); font-size: 26px; text-shadow: 2px 2px 0 var(--line), var(--brilho); }
 .hora.peq { font-size: 14px; white-space: nowrap; }
 .zzz { font-size: 9px; color: var(--tx2); }
-.icone.escudo { display: inline-block; color: #8db7f0; margin-left: 6px; vertical-align: -2px; }
+.icone.escudo { display: inline-block; color: var(--azul); margin-left: 6px; vertical-align: -2px; }
 .nao-conta { display: inline-block; margin-left: 6px; color: var(--tx2); font-weight: 400; font-size: 11px; }
 
 /* Herói da tela Hoje */
@@ -60,10 +65,10 @@ button.cartao.clicavel:active { transform: translateY(3px); box-shadow: 0 1px 0 
 .heroi .sub { max-width: 32ch; }
 
 /* Botões */
-.botao { font-family: var(--px); font-size: 12px; line-height: 1.4; background: var(--ouro); color: #2a1f08; border: 3px solid var(--line); border-radius: 6px; padding: 14px 16px; box-shadow: 0 5px 0 var(--ouro-esc), 0 5px 0 3px var(--line); width: 100%; margin-bottom: 8px; }
+.botao { font-family: var(--px); font-size: 12px; line-height: 1.4; background: linear-gradient(#ffd96e, #f0ab2c); color: #2a1604; border: 3px solid var(--line); border-radius: 6px; padding: 14px 16px; box-shadow: 0 5px 0 var(--ouro-esc), 0 5px 0 3px var(--line); width: 100%; margin-bottom: 8px; }
 .botao:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--ouro-esc), 0 1px 0 3px var(--line); }
 .botao:disabled { opacity: .5; cursor: default; }
-.botao.grande { font-size: 22px; padding: 26px 16px; }
+.botao.grande { box-shadow: 0 5px 0 var(--ouro-esc), 0 5px 0 3px var(--line), 0 0 24px rgba(255, 190, 60, .35); font-size: 22px; padding: 26px 16px; }
 .botao.pequeno { font-size: 10px; padding: 11px 12px; width: auto; align-self: flex-start; margin-bottom: 8px; }
 .botao.sec { background: var(--card); color: var(--tx); box-shadow: 0 5px 0 var(--line); }
 .botao.sec:active { box-shadow: 0 1px 0 var(--line); }
@@ -80,7 +85,7 @@ input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
 /* Abas de dois itens (Entrar/Criar, 7/30 dias) */
 .abas2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .abas2 button { font-family: var(--px); font-size: 10px; padding: 12px 6px; background: var(--bg); border: 3px solid var(--line); border-radius: 6px; color: var(--tx2); }
-.abas2 button.on { background: var(--card2); color: var(--ouro); box-shadow: inset 0 0 0 2px rgba(240, 195, 94, .45); }
+.abas2 button.on { background: var(--card2); color: var(--ouro); box-shadow: inset 0 0 0 2px rgba(255, 201, 77, .55); }
 
 /* Entrada */
 .entrada { justify-content: center; min-height: 100dvh; padding-bottom: 24px; }
@@ -104,7 +109,7 @@ input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
 .chave { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border: 3px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 14px; }
 .chave i { width: 44px; height: 24px; background: var(--card); border: 3px solid var(--line); border-radius: 4px; position: relative; flex: none; }
 .chave i::after { content: ""; position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; background: var(--tx2); }
-.chave.on i { background: #4f7d99; }
+.chave.on i { background: #2f6fb0; }
 .chave.on i::after { left: 21px; background: #fff; }
 
 /* Histórico */
@@ -114,7 +119,7 @@ input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
 .resumo { display: flex; gap: 12px; align-items: center; }
 .dia { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 3px solid var(--line); border-radius: 6px; background: var(--bg2); color: var(--tx2); }
 .dia.tem { background: var(--card); color: var(--tx); }
-.dia.hoje { box-shadow: inset 0 0 0 2px rgba(240, 195, 94, .45); }
+.dia.hoje { box-shadow: inset 0 0 0 2px rgba(255, 201, 77, .55); }
 .dia .rot { width: 76px; font-size: 14px; }
 .dia .meio { flex: 1; display: flex; align-items: center; gap: 6px; }
 .dia .hora.peq { font-size: 12px; color: var(--ouro); }
@@ -125,7 +130,7 @@ input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
 .regras ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 
 /* Barra de abas */
-.abas { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 0; background: var(--bg2); border-top: 3px solid var(--line); padding-bottom: var(--safe-b); z-index: 5; }
+.abas { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 0; background: var(--madeira); border-top: 3px solid var(--line); box-shadow: 0 -2px 0 var(--pedra); padding-bottom: var(--safe-b); z-index: 5; }
 .abas button { flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 9px; background: none; border: 0; color: var(--tx2); font-size: 11px; }
 .abas button.on { color: var(--ouro); }
 .icone { display: block; }

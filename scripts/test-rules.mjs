@@ -81,6 +81,7 @@ await no("cadastro: e-mail de fora do app", commitE("gma", "gma@gmail.com", set(
 await ok("cadastro: a Bia (cadastro limpo)", cadastro("bia"));
 await ok("perfil: trocar apelido", commit("ana", patch("acordei_users/ana", { nick: "Aninha" }, ["nick"])));
 await ok("perfil: trocar personagem", commit("ana", patch("acordei_users/ana", { char: "lagarto" }, ["char"])));
+await ok("perfil: personagem novo (goblin)", commit("ana", patch("acordei_users/ana", { char: "goblin" }, ["char"])));
 await ok("perfil: ligar o escudo", commit("ana", patch("acordei_users/ana", { shield: true }, ["shield"])));
 await no("perfil: escudo não booleano", commit("ana", patch("acordei_users/ana", { shield: "sim" }, ["shield"])));
 await no("perfil: trocar username", commit("ana", patch("acordei_users/ana", { username: "bia" }, ["username"])));

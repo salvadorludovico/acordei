@@ -24,7 +24,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['username', 'nick', 'char', 'shield', 'grupo', 'createdAt'])
           && d.username == request.auth.token.email.split('@')[0]
           && d.nick is string && d.nick.size() >= 2 && d.nick.size() <= 20
-          && d.char in ['louva', 'sapo', 'lagarto', 'tartaruga']
+          && d.char in ['louva', 'sapo', 'lagarto', 'tartaruga', 'gnomo', 'orc', 'anao', 'goblin']
           && d.shield is bool
           && d.grupo == 'global';
       }
