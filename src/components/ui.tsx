@@ -10,6 +10,8 @@ const GRADES = {
   desfazer: ["..x........", ".xx........", "xxxxxxxxx..", ".xx.....xx.", "..x......xx", ".........xx", ".........xx", "........xx.", "..xxxxxxx..", "...........", "..........."],
   chapeu: [".....x.....", "....xxx....", "....xxx....", "...xxxxx...", "...xxxxx...", "..xxxxxxx..", "..xxxxxxx..", ".xxxxxxxxx.", "...........", "xxxxxxxxxxx", "xxxxxxxxxxx"],
   bolsa: ["....xxx....", "...x...x...", "...x...x...", "..xxxxxxx..", ".xxxxxxxxx.", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", ".xxxxxxxxx.", "..xxxxxxx.."],
+  info: ["..xxxxxxx..", ".x.......x.", "x....x....x", "x.........x", "x....x....x", "x....x....x", "x....x....x", "x....x....x", ".x.......x.", "..xxxxxxx..", "..........."],
+  relogio: ["..xxxxxxx..", ".x.......x.", "x....x....x", "x....x....x", "x....x....x", "x....xxx..x", "x.........x", "x.........x", ".x.......x.", "..xxxxxxx..", "..........."],
   coroa: ["x....x....x", "xx..xxx..xx", "xxx.xxx.xxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "...........", "...........", "...........", "..........."]
 } as const;
 export type NomeIcone = keyof typeof GRADES;

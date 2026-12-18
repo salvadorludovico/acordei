@@ -65,3 +65,16 @@ Os quatro primeiros vêm das imagens do dono. Os outros quatro são originais, n
 Fantasia de jogo de cartas, em tom próprio: fundo roxo-marinho muito escuro, madeira escura na barra de abas, cartões em pergaminho escuro (marrom quente) com moldura grossa e brilho de pedra, dourado quente com brilho suave nos títulos, horas e botão, azul mágico no escudo e verde de feitiço reservado a detalhes. Fonte pixel só em títulos e horas, sem gráficos decorativos, mobile primeiro, instalável (PWA). Texto claro sobre fundos escuros por escolha: uma tela clara ofusca às 6 da manhã.
 
 Contraste conferido (WCAG, mínimo AA de 4,5): texto/cartão 11,2; texto secundário/cartão 7,1 (6,0 no cartão destacado); dourado/cartão destacado 7,3; texto do botão/dourado 8,7 a 12,7; erro/cartão 6,7; azul/cartão 6,9.
+
+## Pendente: mudar o Acordei para um projeto Firebase próprio
+
+Hoje o Acordei divide o `lastset-gym-app` e carrega o bloco de regras dentro do `firestore.rules` do LastSet (ver `docs/firebase.md`), o que obriga a copiar cada mudança de regra para lá. O projeto próprio `acordei-app` já existe, com os passos de migração em `docs/firebase.md`. O dono quer rever isso mais adiante; ideia ainda não decidida, nada a fazer agora.
+
+## Meta: tirar e digitar
+
+- Tirar a meta grava um documento com `min: 0` (`SEM_META`), que vale a partir de amanhã como qualquer mudança; sem meta não há bônus (`metaDoDia` devolve null). As regras aceitam `0` ou de 03:00 a 23:59.
+- A hora da meta se escolhe por +/− (15 min), digitando (`parseHora`: `0630`, `6:30`, `6h30`, `6`) ou arrastando o ponteiro de um relógio de madeira (`RelogioMeta`: hora primeiro, depois minutos de 5 em 5).
+
+## Menos texto na tela
+
+Regras ficam atrás de um ⓘ (`Info`, folha que sobe de baixo) em vez de parágrafos fixos: Ranking ("Como conta"), meta e escudo no Perfil, "Como ganhar ouro" recolhido na folha do ouro. O Histórico mostra só os dias com registro e junta os vazios seguidos numa linha ("5 dias sem registro"). Por quê: cada texto fixo compete com o que importa; ver `~/.claude/aprendizados/principios-ui.md`.

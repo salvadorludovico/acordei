@@ -14,15 +14,17 @@ As contas e os check-ins já criados no `lastset-gym-app` não migram sozinhos (
 
 ## Regras do Firestore (atenção: o banco é dividido)
 
-O Firestore tem um conjunto de regras por banco. No `lastset-gym-app`, as regras publicadas são as do LastSet **mais** o bloco do Acordei, juntados por `scripts/mesclar-regras.mjs`:
+O Firestore tem um conjunto de regras por banco. No `lastset-gym-app`, as regras publicadas são as do LastSet **mais** o bloco do Acordei, e o bloco **vive dentro do `firestore.rules` do LastSet** (repositório `salvadorludovico/lastset`), depois da linha `===== Acordei`. O LastSet publica esse arquivo sozinho (GitHub Actions) a cada mudança no `main`, então o bloco precisa estar lá, senão a publicação o apaga.
+
+**Mudou `firestore.rules` aqui? Copie para o LastSet também**, com o script, e abra um PR lá (a publicação sai quando ele entra no `main`):
 
 ```sh
-node scripts/mesclar-regras.mjs ../lastset/firestore.rules > /tmp/regras/firestore.rules
-echo '{"firestore":{"rules":"firestore.rules"}}' > /tmp/regras/firebase.json
-cd /tmp/regras && npx firebase-tools deploy --only firestore:rules --project lastset-gym-app
+cd ../lastset && git switch -c regras-acordei origin/main && cd -
+node scripts/mesclar-regras.mjs ../lastset/firestore.rules --gravar   # troca o bloco do Acordei pelo atual
+REGRAS=../lastset/firestore.rules npm run rules:test                  # as regras daqui contra o arquivo mesclado
 ```
 
-O LastSet publica o `firestore.rules` dele sozinho (GitHub Actions) quando esse arquivo muda no `main`, e isso **apaga o bloco do Acordei**. Enquanto o bloco não estiver no arquivo do LastSet, depois de qualquer mudança lá, rode os comandos acima de novo (as regras do Acordei fecham por padrão: sem o bloco, o app só deixa de funcionar, sem abrir dados). A solução definitiva é colar o bloco no `firestore.rules` do LastSet ou migrar para o `acordei-app`.
+Sem o bloco, o app só deixa de funcionar (as regras fecham por padrão, nada abre). O arquivo deste repositório continua sendo a fonte: nunca edite o bloco no LastSet.
 
 No `acordei-app` basta `npx firebase-tools deploy --only firestore:rules --project acordei-app` neste repositório.
 

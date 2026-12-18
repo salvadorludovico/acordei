@@ -54,19 +54,20 @@ function FolhaOuro({ onFechar, seq }: { onFechar: () => void; seq: number }) {
       <h3 className="titulo-secao">Ouro de hoje</h3>
       {hojeOuro ? (
         <div className="ouro-lista">
-          <div className="ouro-lin"><span>Acordei!<small>Seu registro de hoje</small></span><span className="mais">+{hojeOuro.checkin}</span></div>
-          <div className="ouro-lin"><span>{hojeOuro.depois === 1 ? "1 pessoa acordou depois de você" : `${hojeOuro.depois} pessoas acordaram depois de você`}<small>Sobe quando mais gente acordar</small></span><span className="mais">+{hojeOuro.depois}</span></div>
+          <div className="ouro-lin"><span>Acordei!</span><span className="mais">+{hojeOuro.checkin}</span></div>
+          <div className="ouro-lin"><span>{hojeOuro.depois === 1 ? "1 pessoa acordou depois de você" : `${hojeOuro.depois} pessoas acordaram depois de você`}</span><span className="mais">+{hojeOuro.depois}</span></div>
           <div className="ouro-lin">
-            <span>{hojeOuro.meta === null ? "Sem meta" : hojeOuro.bateu ? `Meta das ${fmtMin(hojeOuro.meta)} cumprida` : `Meta das ${fmtMin(hojeOuro.meta)} não cumprida`}<small>{hojeOuro.meta === null ? "Defina uma meta no Perfil" : "Registrar até a hora da meta rende bônus"}</small></span>
+            <span>{hojeOuro.meta === null ? "Sem meta" : hojeOuro.bateu ? `Meta das ${fmtMin(hojeOuro.meta)} cumprida` : `Meta das ${fmtMin(hojeOuro.meta)} não cumprida`}{hojeOuro.meta === null && <small>Defina uma meta no Perfil</small>}</span>
             <span className={`mais ${hojeOuro.bonus ? "" : "zero"}`}>+{hojeOuro.bonus}</span>
           </div>
           <div className="ouro-lin total"><span><b>Total de hoje</b></span><span className="mais">+{hojeOuro.total}</span></div>
         </div>
-      ) : <p className="sub">Você ainda não acordou hoje. Registre o Acordei! para ganhar ouro.</p>}
+      ) : <p className="sub">Sem ouro hoje ainda.</p>}
 
       <button type="button" className="botao sec" onClick={() => { onFechar(); irPara("#/ouro"); }}>Ver histórico</button>
 
-      <h3 className="titulo-secao">Como ganhar ouro</h3>
+      <details className="regras-ouro-d">
+        <summary>Como ganhar ouro</summary>
       <ul className="regras-ouro">
         <li><b>+1</b> por dia em que você registra o Acordei!.</li>
         <li><b>+1</b> por cada pessoa que registrou depois de você no mesmo dia. Quem não registrou não conta.</li>
@@ -77,6 +78,7 @@ function FolhaOuro({ onFechar, seq }: { onFechar: () => void; seq: number }) {
         <li>O ouro é refeito com todos os registros, então vale desde o primeiro dia. Dias blindados pelo escudo rendem ouro: o escudo só protege o ranking.</li>
         <li>Gaste o ouro no Mercador.</li>
       </ul>
+      </details>
       <button type="button" className="link" onClick={onFechar}>Fechar</button>
     </Folha>
   );

@@ -1,5 +1,5 @@
 import { useDados } from "../lib/dados";
-import { conta, diasDoPeriodo, fmtMin, isDiaBlindavel, linhas, minutosDoDia, rotuloDia, vencedoresPorDia } from "../lib/dominio";
+import { conta, diasDoPeriodo, fmtMin, linhas, minutosDoDia, rotuloDia, vencedoresPorDia } from "../lib/dominio";
 import { irPara, type Rota } from "../lib/route";
 import { Cartao, Escudo, Icone, Sprite } from "../components/ui";
 
@@ -13,6 +13,13 @@ export function Historico({ rota }: { rota: Rota }) {
   const dias = diasDoPeriodo(hoje, 30).reverse();
   const meus = new Map(checkins.filter(c => c.uid === perfil.uid).map(c => [c.day, c]));
   const venc = vencedoresPorDia(perfis, checkins, dias);
+  // Só os dias com registro (e hoje, mesmo sem); os dias vazios seguidos viram uma linha só.
+  const grupos: { de: string; dia?: string; vazios?: number }[] = [];
+  for (const d of dias) {
+    if (meus.has(d) || d === hoje) { grupos.push({ de: d, dia: d }); continue; }
+    const ult = grupos[grupos.length - 1];
+    if (ult?.vazios) ult.vazios++; else grupos.push({ de: d, vazios: 1 });
+  }
   const resumo = linhas([perfil], checkins, hoje, 30)[0];
 
   return (
@@ -36,7 +43,9 @@ export function Historico({ rota }: { rota: Rota }) {
       </Cartao>
 
       <div className="lista">
-        {dias.map(d => {
+        {grupos.map(g => {
+          if (g.vazios) return <p key={g.de} className="dias-vazios">{g.vazios} {g.vazios === 1 ? "dia" : "dias"} sem registro</p>;
+          const d = g.dia!;
           const c = meus.get(d);
           const blind = !conta(perfil, d);
           const ganhou = venc.get(d) === perfil.uid;
@@ -46,9 +55,8 @@ export function Historico({ rota }: { rota: Rota }) {
               <span className="meio">
                 {ganhou && <Icone nome="coroa" size={14} className="ouro" title="Primeiro do dia" />}
                 {c && blind && <small className="nao-conta">não conta (escudo)</small>}
-                {!c && blind && isDiaBlindavel(d) && <small className="nao-conta">blindado</small>}
               </span>
-              <span className="hora peq">{c ? fmtMin(minutosDoDia(c.at)) : d === hoje ? "ainda não" : "sem registro"}</span>
+              <span className="hora peq">{c ? fmtMin(minutosDoDia(c.at)) : "ainda não"}</span>
             </div>
           );
         })}

@@ -64,10 +64,10 @@ export function Hoje() {
             {janela === "aberta" && (
               <>
                 <button className="botao grande" disabled={ocupado} onClick={acordei}>{ocupado ? "..." : "Acordei!"}</button>
-                <p className="sub">Vale o dia todo, a partir das {fmtMin(JANELA.inicio)}. A hora é a do servidor.{bloqueado && " Hoje seu escudo está ligado: o registro aparece, mas não conta no ranking."}</p>
+                {bloqueado && <p className="sub">Hoje não conta no seu ranking (escudo).</p>}
               </>
             )}
-            {janela === "antes" && <p className="sub"><b>Ainda é madrugada.</b> O botão abre às {fmtMin(JANELA.inicio)}. Volte a dormir.</p>}
+            {janela === "antes" && <p className="sub">Abre às <b>{fmtMin(JANELA.inicio)}</b>. Volte a dormir.</p>}
           </>
         )}
         {erro && <p className="erro" role="alert">{erro}</p>}

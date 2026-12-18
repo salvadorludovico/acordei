@@ -191,3 +191,36 @@ input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
 .aviso-ok { color: var(--verde); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Ícone de informação, relógio da meta, vazios */
+.info { background: none; border: 0; padding: 4px; color: var(--tx2); display: inline-flex; flex: none; }
+.info:active { color: var(--ouro); }
+.topo > .titulo-info { flex-direction: row; align-items: center; gap: 6px; }
+.bloco-topo { display: flex; align-items: center; justify-content: space-between; }
+.linha-escudo { align-items: center; }
+.linha-escudo b { flex: 1; }
+.hora-botao { background: var(--bg); border: 3px solid var(--line); border-radius: 6px; padding: 8px 10px; color: var(--ouro); text-shadow: var(--brilho); }
+.hora-botao:active { transform: translateY(2px); }
+.acoes-meta { display: flex; align-items: center; gap: 12px; }
+.acoes-meta .botao { margin-bottom: 0; }
+.relogio-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.relogio-texto { width: 7.5ch; font-family: var(--px); font-size: 22px; text-align: center; color: var(--ouro); background: var(--bg); border: 3px solid var(--line); border-radius: 6px; padding: 10px 6px; }
+.relogio-texto.invalido { border-color: var(--erro); color: var(--erro); }
+.relogio-fases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.relogio-fases button { font-family: var(--px); font-size: 10px; padding: 12px 14px; background: var(--bg); border: 3px solid var(--line); border-radius: 6px; color: var(--tx2); }
+.relogio-fases button.on { background: var(--card2); color: var(--ouro); box-shadow: inset 0 0 0 2px rgba(255, 201, 77, .55); }
+.relogio { width: min(100%, 300px); aspect-ratio: 1; align-self: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.relogio-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.relogio-acoes .botao { margin-bottom: 0; }
+.dias-vazios { display: flex; align-items: center; gap: 10px; color: var(--tx2); font-size: 13px; padding: 2px 4px; }
+.dias-vazios::before, .dias-vazios::after { content: ""; flex: 1; border-top: 2px dashed rgba(205, 187, 152, .3); }
+.prateleira-vazia { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 6px 0 0; color: var(--tx2); }
+.prateleira-vazia .tabua { width: 160px; height: 14px; margin-top: -6px; background: #6b4426; border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+.prateleira-vazia p { margin: 14px 0 0; }
+.prateleira-vazia .zzz { color: var(--tx2); font-size: 10px; position: absolute; margin: 4px 0 0 64px; }
+.prateleira-vazia .palco { position: relative; display: flex; justify-content: center; }
+details.regras-ouro-d summary { font-size: 14px; color: var(--tx2); padding: 8px 2px; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.regras-ouro-d summary::-webkit-details-marker { display: none; }
+details.regras-ouro-d summary::after { content: "›"; transition: transform .15s; }
+details.regras-ouro-d[open] summary::after { transform: rotate(90deg); }
+.rotulo-coluna { text-align: right; font-size: 11px; color: var(--tx2); margin: 0 4px -4px; }

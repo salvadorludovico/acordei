@@ -1,6 +1,6 @@
 // Teste das regras puras (npm test). Sem dependências: node --experimental-strip-types.
 import assert from "node:assert/strict";
-import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
+import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, parseHora, SEM_META, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
 
 let n = 0;
 const t = (nome: string, f: () => void) => { f(); n++; console.log("ok", nome); };
@@ -119,6 +119,17 @@ t("ouro: meta cumprida rende bônus pela faixa, no minuto exato", () => {
   assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:01")], metas)[0].bonus, 0);
   assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:01")], [M("a", "2026-12-01", "08:30")])[0].bonus, 2);
   assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:00")], [M("a", "2026-12-01", "12:00")])[0].bonus, 0); // meta frouxa não rende
+});
+t("meta: hora digitada", () => {
+  for (const [txt, min] of [["0630", 390], ["630", 390], ["6:30", 390], ["6h30", 390], ["06:30", 390], ["6", 360], ["06", 360], [" 4:00 ", 240], ["12:00", 720], ["9.15", 555]] as const) assert.equal(parseHora(txt), min, txt);
+  for (const txt of ["", "abc", "3:59", "03:00", "12:01", "13:00", "6:60", "6:3", "063", "25"]) assert.equal(parseHora(txt), null, txt);
+});
+t("meta: tirar a meta vale a partir de `desde` e não rende bônus", () => {
+  const metas = [M("a", "2026-12-01", "06:00"), { uid: "a", desde: "2026-12-20", min: SEM_META }];
+  assert.equal(metaDoDia(metas, "a", "2026-12-19"), 6 * 60);
+  assert.equal(metaDoDia(metas, "a", "2026-12-20"), null);
+  assert.deepEqual(ouroDosDias("a", [C("a", "2026-12-21", "05:00")], metas).map(x => [x.meta, x.bateu, x.bonus]), [[null, false, 0]]);
+  assert.equal(sequenciaMeta({ uid: "a", shield: false } as Perfil, [C("a", "2026-12-21", "05:00")], metas, "2026-12-21"), 0);
 });
 t("meta: mudança vale a partir de `desde` e o histórico preserva os dias passados", () => {
   const metas = [M("a", "2026-12-10", "06:00"), M("a", "2026-12-20", "09:30"), M("b", "2026-12-01", "05:00")];

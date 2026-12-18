@@ -153,7 +153,7 @@ export interface Item {
 }
 /** Catálogo do Mercador. O id e o preço também estão em firestore.rules. Mudou aqui, mude lá. */
 export const CATALOGO: Item[] = [
-  { id: "magicka", nome: "Noite de Magicka", preco: 25, texto: "Quatro magos, um raio amigo e muita gente atingida pelo próprio feitiço. Chame a turma." }
+  { id: "magicka", nome: "Noite de Magicka", preco: 25, texto: "Junte a turma na casa de alguém para uma noite de Magicka, todo mundo junto." }
 ];
 export const itemDe = (id: string): Item | undefined => CATALOGO.find(i => i.id === id);
 
@@ -169,11 +169,24 @@ export const FAIXAS_META = [
 ];
 export const bonusMeta = (min: number): number => FAIXAS_META.find(f => min <= f.ate)!.bonus;
 
-/** A meta que valia em `day` para `uid`: a mais recente com `desde` até esse dia. Sem meta, null. */
+/** Valor guardado quando a pessoa tira a meta (vale a partir do dia seguinte, como qualquer mudança). */
+export const SEM_META = 0;
+
+/** Lê uma hora digitada: "0630", "630", "6:30", "6h30", "6" ou "06". Devolve os minutos do dia, ou null se não for uma hora válida dentro dos limites da meta. */
+export function parseHora(texto: string): number | null {
+  const m = /^(\d{1,2})(?:\s*[:h.]?\s*(\d{2}))?$/.exec(texto.trim());
+  if (!m) return null;
+  const h = Number(m[1]), min = m[2] === undefined ? 0 : Number(m[2]);
+  if (min > 59) return null;
+  const total = h * 60 + min;
+  return total >= META.min && total <= META.max ? total : null;
+}
+
+/** A meta que valia em `day` para `uid`: a mais recente com `desde` até esse dia. Sem meta (ou meta tirada), null. */
 export function metaDoDia(metas: Meta[], uid: string, day: string): number | null {
   let achada: Meta | undefined;
   for (const m of metas) if (m.uid === uid && m.desde <= day && (!achada || m.desde > achada.desde)) achada = m;
-  return achada ? achada.min : null;
+  return achada && achada.min !== SEM_META ? achada.min : null;
 }
 
 export interface OuroDia {

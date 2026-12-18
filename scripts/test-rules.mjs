@@ -1,4 +1,4 @@
-// Teste das regras do Firestore (firestore.rules) no emulador, falando com a API REST dele. Rode com `npm run rules:test` (precisa de Java).
+// Teste das regras do Firestore (firestore.rules) no emulador, falando com a API REST dele. Rode com `npm run rules:test` (precisa de Java). Com REGRAS=<arquivo> testa outro arquivo (ex.: o firestore.rules do LastSet já com o bloco do Acordei).
 // Nunca toca no Firebase de verdade: sem o emulador, o script nem começa.
 // O relógio do emulador é o real, então o início do dia (a partir das 03:00) é trocado no texto das regras: `true` (sempre aberto) ou `false` (sempre fechado).
 import fs from "node:fs";
@@ -10,7 +10,7 @@ const ROOT = `projects/${PROJECT}/databases/(default)/documents`;
 const BASE = `http://${HOST}/v1/${ROOT}`;
 
 const JANELA = "return h >= 3;";
-const fonte = fs.readFileSync("firestore.rules", "utf8");
+const fonte = fs.readFileSync(process.env.REGRAS ?? "firestore.rules", "utf8");
 if (!fonte.includes(JANELA)) { console.error("A condição da janela mudou em firestore.rules; ajuste JANELA no teste."); process.exit(1); }
 async function regras(janela) {
   const r = await fetch(`http://${HOST}/emulator/v1/projects/${PROJECT}:securityRules`, {
@@ -130,6 +130,8 @@ await ok("meta: 23:59 (limite de cima)", meta("ana", amanha, 1439));
 await no("meta: para hoje (ficaria valendo sobre quem já acordou)", meta("ana", dia));
 await no("meta: para ontem", meta("ana", ontem));
 await no("meta: para depois de amanhã", meta("ana", depoisDeAmanha));
+await ok("meta: tirar a meta (0)", meta("ana", amanha, 0));
+await no("meta: valor negativo", meta("ana", amanha, -1));
 await no("meta: antes das 03:00", meta("ana", amanha, 179));
 await no("meta: depois das 23:59", meta("ana", amanha, 1440));
 await no("meta: hora quebrada", meta("ana", amanha, 360.5));

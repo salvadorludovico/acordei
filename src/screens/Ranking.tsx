@@ -3,6 +3,7 @@ import { fmtMin, ouroGanho, ranking, type Linha, type Periodo } from "../lib/dom
 import { irPara, type Rota } from "../lib/route";
 import { Cartao, Escudo, Icone, Moeda, Sprite, Titulo } from "../components/ui";
 import { ContadorOuro } from "../components/Ouro";
+import { Info } from "../components/Info";
 
 const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 const vit = (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`;
@@ -15,15 +16,29 @@ export function Ranking({ rota }: { rota: Rota }) {
 
   return (
     <main className="tela">
-      <header className="topo"><h1 className="px">Ranking</h1><ContadorOuro /></header>
+      <header className="topo">
+        <div className="titulo-info"><h1 className="px">Ranking</h1>
+          <Info titulo="Como conta">
+            <ul className="regras-ouro">
+              <li>A ordem é pela média da hora em que cada um acordou nos últimos {periodo} dias. Quem acorda mais cedo fica por cima.</li>
+              <li>Todo mundo entra a partir do primeiro check-in. A média é só dos dias em que a pessoa registrou, e a contagem de dias aparece ao lado: média de 1 dia é média de 1 dia.</li>
+              <li>O ouro ao lado da hora é o total ganho desde o começo, sem descontar o que foi gasto no Mercador. Ele não muda a ordem.</li>
+              <li>Vitória é ser o primeiro a acordar no dia, com pelo menos duas pessoas registradas.</li>
+              <li>Com o escudo ligado, sábado e domingo não contam nem a favor nem contra.</li>
+              <li>Empate: mesma média no minuto, mesmos dias e mesmas vitórias. Antes disso, quem tem mais dias e depois mais vitórias fica na frente.</li>
+            </ul>
+          </Info>
+        </div>
+        <ContadorOuro />
+      </header>
       <div className="abas2" role="tablist">
         {([7, 30] as const).map(p => (
           <button key={p} role="tab" aria-selected={periodo === p} className={periodo === p ? "on" : ""} onClick={() => irPara(`#/ranking/${p}`)}>{p} dias</button>
         ))}
       </div>
-      <p className="sub">Média da hora em que cada um acordou nos últimos {periodo} dias. Quem acorda mais cedo fica por cima.</p>
 
       {ranqueados.length === 0 && <p className="vazio">Ninguém registrou nesse período ainda. Acorde e registre!</p>}
+      {ranqueados.length > 0 && <p className="rotulo-coluna">média da hora que acorda</p>}
       <div className="lista">
         {ranqueados.map(l => (
           <Cartao key={l.perfil.uid} destaque={l.perfil.uid === user?.uid} className="linha alta" onClick={() => ir(l)}>
@@ -54,17 +69,6 @@ export function Ranking({ rota }: { rota: Rota }) {
           </div>
         </>
       )}
-
-      <Cartao className="regras">
-        <b>Como conta</b>
-        <ul>
-          <li>Todo mundo entra no ranking a partir do primeiro check-in. A média é só dos dias em que a pessoa registrou, e a contagem de dias aparece ao lado: média de 1 dia é média de 1 dia.</li>
-          <li>O ouro ao lado da hora é o total ganho desde o começo, sem descontar o que foi gasto no Mercador. Ele não muda a ordem: o ranking é só pela média de quando se acorda.</li>
-          <li>Vitória é ser o primeiro a acordar no dia, com pelo menos duas pessoas registradas.</li>
-          <li>Com o escudo ligado, sábado e domingo não contam nem a favor nem contra.</li>
-          <li>Empate: mesma média no minuto, mesmos dias e mesmas vitórias. Antes disso, quem tem mais dias e depois mais vitórias fica na frente.</li>
-        </ul>
-      </Cartao>
     </main>
   );
 }

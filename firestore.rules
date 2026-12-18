@@ -61,7 +61,7 @@ service cloud.firestore {
     }
 
     // Meta de acordar: um documento por mudança (id uid_AAAA-MM-DD, onde o dia é o primeiro em que a meta vale). A mudança só vale a partir de amanhã
-    // (o app guarda o histórico, para os dias passados ficarem com a meta que tinham). Dá para regravar a meta de amanhã até a virada do dia; apagar, não.
+    // (0 = sem meta; o app guarda o histórico, para os dias passados ficarem com a meta que tinham). Dá para regravar a meta de amanhã até a virada do dia; apagar, não.
     match /acordei_metas/{id} {
       function localM() { return request.time - duration.value(3, 'h') + duration.value(1, 'd'); }
       function doisM(n) { return (n < 10 ? '0' : '') + string(n); }
@@ -72,7 +72,7 @@ service cloud.firestore {
           && d.uid == request.auth.uid
           && d.desde == amanha()
           && id == request.auth.uid + '_' + d.desde
-          && d.min is int && d.min >= 180 && d.min <= 1439;
+          && d.min is int && (d.min == 0 || (d.min >= 180 && d.min <= 1439));
       }
       allow read: if acordeiLogado();
       allow create, update: if acordeiLogado() && acordeiTemPerfil() && metaValida();

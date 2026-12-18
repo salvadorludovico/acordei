@@ -28,7 +28,7 @@ export function Mercador() {
   return (
     <main className="tela">
       <header className="topo">
-        <div><h1 className="px">Mercador</h1><p className="data">Ouro por diversão</p></div>
+        <h1 className="px">Mercador</h1>
         <ContadorOuro />
       </header>
 
@@ -50,14 +50,19 @@ export function Mercador() {
               <span className="ficha-ouro grande"><Moeda size={26} />{item.preco}</span>
               <button type="button" className="botao pequeno" disabled={falta > 0} onClick={() => { setErro(""); setAviso(""); setEscolhido(item); }}>Comprar</button>
             </div>
-            {falta > 0 && <p className="sub">Faltam {falta} de ouro. Seu saldo é {saldo}.</p>}
           </Cartao>
         );
       })}
       {aviso && <p className="aviso-ok" role="status">{aviso}</p>}
 
       <Titulo>Compras recentes</Titulo>
-      {compras.length === 0 && <p className="vazio">Ninguém comprou nada ainda. Quem será o primeiro?</p>}
+      {compras.length === 0 && (
+        <div className="prateleira-vazia">
+          <div className="palco"><Sprite char="goblin" pose="dormindo" size={72} /><span className="zzz px">zzz</span></div>
+          <div className="tabua" />
+          <p>Prateleira vazia. Seja o primeiro!</p>
+        </div>
+      )}
       <div className="lista">
         {compras.slice(0, 10).map(c => {
           const p = por.get(c.uid);
