@@ -48,8 +48,8 @@ const utcNoon = (key: string) => new Date(`${key}T12:00:00Z`);
 export const addDays = (key: string, n: number): string => new Date(utcNoon(key).getTime() + n * 86400000).toISOString().slice(0, 10);
 /** 0 = domingo … 6 = sábado */
 export const weekday = (key: string): number => utcNoon(key).getUTCDay();
-/** Sexta, sábado e domingo: os dias que o escudo protege. */
-export const isDiaBlindavel = (key: string): boolean => [5, 6, 0].includes(weekday(key));
+/** Sábado e domingo: os dias que o escudo protege. */
+export const isDiaBlindavel = (key: string): boolean => [6, 0].includes(weekday(key));
 
 export type EstadoJanela = "antes" | "aberta" | "depois";
 export function estadoJanela(d: Date): EstadoJanela {
@@ -58,7 +58,7 @@ export function estadoJanela(d: Date): EstadoJanela {
 }
 export const horaJanela = (m: number): string => fmtMin(m);
 
-/** O check-in de `p` no dia `day` entra nas contas dele? Não entra se o escudo está ligado e o dia é sexta a domingo. */
+/** O check-in de `p` no dia `day` entra nas contas dele? Não entra se o escudo está ligado e o dia é sábado ou domingo. */
 export const conta = (p: Pick<Perfil, "shield">, day: string): boolean => !(p.shield && isDiaBlindavel(day));
 
 export interface Linha {

@@ -56,7 +56,7 @@ export function Ranking({ rota }: { rota: Rota }) {
         <ul>
           <li>Todo mundo entra no ranking a partir do primeiro check-in. A média é só dos dias em que a pessoa registrou, e a contagem de dias aparece ao lado: média de 1 dia é média de 1 dia.</li>
           <li>Vitória é ser o primeiro a acordar no dia, com pelo menos duas pessoas registradas.</li>
-          <li>Com o escudo ligado, sexta, sábado e domingo não contam nem a favor nem contra.</li>
+          <li>Com o escudo ligado, sábado e domingo não contam nem a favor nem contra.</li>
           <li>Empate: mesma média no minuto, mesmos dias e mesmas vitórias. Antes disso, quem tem mais dias e depois mais vitórias fica na frente.</li>
         </ul>
       </Cartao>

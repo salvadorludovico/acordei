@@ -15,7 +15,7 @@ t("dia e hora em Brasília", () => {
 });
 t("dias da semana", () => {
   assert.equal(weekday("2026-12-18"), 5);
-  assert.deepEqual(["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map(isDiaBlindavel), [false, true, true, true, false]);
+  assert.deepEqual(["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map(isDiaBlindavel), [false, false, true, true, false]);
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
 });
 t("janela de check-in", () => {
@@ -53,18 +53,19 @@ t("vitória exige dois contados no dia", () => {
   assert.equal(venc.get("2026-12-21"), "bia");
   assert.equal(venc.has("2026-12-20"), false); // sozinha no dia: sem vitória
 });
-t("escudo: sexta a domingo não contam, nem a favor nem contra", () => {
+t("escudo: sábado e domingo não contam, nem a favor nem contra", () => {
   const perfis = [P("ana", true), P("bia")];
   const cs = [
     C("ana", "2026-12-21", "06:00"), C("ana", "2026-12-18", "10:00"), C("ana", "2026-12-19", "11:00"), C("ana", "2026-12-20", "12:00"),
     C("bia", "2026-12-18", "05:00"), C("bia", "2026-12-21", "07:00")
   ];
   const l = linhas(perfis, cs, HOJE, 7);
-  assert.equal(l[0].dias, 1); // só segunda
-  assert.equal(fmtMin(l[0].media), "06:00"); // os 10h, 11h e 12h do fim de semana não pioram a média
-  assert.equal(l[1].dias, 2); // bia sem escudo conta a sexta
-  const venc = vencedoresPorDia(perfis, cs, ["2026-12-18", "2026-12-21"]);
-  assert.equal(venc.get("2026-12-18"), undefined); // na sexta só a bia contava: sozinha, sem vitória
+  assert.equal(l[0].dias, 2); // sexta e segunda; sábado e domingo ficam de fora
+  assert.equal(fmtMin(l[0].media), "08:00"); // 10h da sexta e 06h da segunda; os 11h e 12h do fim de semana não pioram a média
+  assert.equal(l[1].dias, 2);
+  const venc = vencedoresPorDia(perfis, cs, ["2026-12-18", "2026-12-19", "2026-12-21"]);
+  assert.equal(venc.get("2026-12-18"), "bia"); // sexta conta para os dois
+  assert.equal(venc.get("2026-12-19"), undefined); // sábado ninguém contava
   assert.equal(venc.get("2026-12-21"), "ana");
 });
 t("empate: mesma média, dias e vitórias", () => {

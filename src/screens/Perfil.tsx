@@ -34,8 +34,8 @@ export function Perfil() {
         <div className="linha-escudo">
           <Icone nome="escudo" size={28} className="escudo" />
           <div>
-            <b>Blindar sexta a domingo</b>
-            <p className="sub">Com o escudo ligado, o que você registra de sexta a domingo não conta no ranking, nem a favor nem contra, e faltar nesses dias não pesa.</p>
+            <b>Blindar sábado e domingo</b>
+            <p className="sub">Com o escudo ligado, o que você registra de sábado e domingo não conta no ranking, nem a favor nem contra, e faltar nesses dias não pesa.</p>
           </div>
         </div>
         <button role="switch" aria-checked={perfil.shield} className={`chave ${perfil.shield ? "on" : ""}`} onClick={() => salva({ shield: !perfil.shield })}>

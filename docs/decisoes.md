@@ -25,9 +25,9 @@ Tomadas sem consulta ao dono, que pediu para não ser perguntado. Para mudar uma
 - Ordem: média arredondada ao minuto (o que aparece na tela), depois mais dias contados, depois mais vitórias, depois apelido. Empate é mesma média no minuto, mesmos dias e mesmas vitórias: as pessoas dividem a posição e a linha diz "empate".
 - Vitória ("primeiro do dia"): o check-in contado mais cedo do dia, desde que haja pelo menos dois contados naquele dia (sozinho não vence).
 
-## Escudo de fim de semana ("Blindar sexta a domingo")
+## Escudo de fim de semana ("Blindar sábado e domingo")
 
-- Chave por pessoa, no Perfil. Ligado, **sexta, sábado e domingo** não contam para ela: o check-in desses dias não entra na média, nos dias contados nem nas vitórias, e faltar neles não pesa. Um ícone de escudo aparece ao lado do nome em todas as telas.
+- Chave por pessoa, no Perfil. Ligado, **sábado e domingo** não contam para ela: o check-in desses dias não entra na média, nos dias contados nem nas vitórias, e faltar neles não pesa. Um ícone de escudo aparece ao lado do nome em todas as telas.
 - O escudo vale de forma retroativa: ligar ou desligar muda o ranking do período inteiro, não só dos dias futuros. É a regra mais simples de explicar.
 - O check-in de um dia blindado continua sendo registrado e aparece na tela Hoje e no Histórico ("não conta"), só não entra nas contas.
 - O dia da semana é o de Brasília.

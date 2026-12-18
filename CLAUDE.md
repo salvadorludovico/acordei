@@ -1,6 +1,6 @@
 # Acordei: notas para agentes
 
-- Português do Brasil em toda a interface e nos textos. Sem travessão longo; use vírgula. Na tela, o botão principal é "Acordei!" e o escudo é "Blindar sexta a domingo".
+- Português do Brasil em toda a interface e nos textos. Sem travessão longo; use vírgula. Na tela, o botão principal é "Acordei!" e o escudo é "Blindar sábado e domingo".
 - Decisões de produto (janela, ranking, escudo) em `docs/decisoes.md`. Regras puras em `src/lib/dominio.ts`; mudou lá, mude `firestore.rules` (janela, 5 minutos de desfazer, lista de personagens) e os testes.
 - Estado e Firebase: `src/lib/dados.tsx` (assinaturas e gravações), `src/lib/firebase.ts`. Coleções com prefixo `acordei_`, porque o projeto Firebase é dividido com o LastSet (ver `docs/firebase.md`). Mudou coleção ou campo? Atualize `firestore.rules` e rode `npm run rules:test` (emulador, precisa de Java).
 - Conta é usuário + senha: o Firebase Auth recebe `<usuario>@acordei.local`. Não há recuperação de senha, só `scripts/redefinir-senha.mjs`, rodado pelo dono.
