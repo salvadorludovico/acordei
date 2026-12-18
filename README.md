@@ -8,3 +8,11 @@ Aplicativo web (PWA) para disputar com os amigos quem acorda mais cedo. Cada pes
 - Rodar e testar: [docs/desenvolvimento.md](docs/desenvolvimento.md).
 
 Feito com React 18, Vite, TypeScript, Firebase Auth e Firestore, na Vercel.
+
+## Telas
+
+| Hoje | Ranking | Perfil e personagens |
+| --- | --- | --- |
+| ![Hoje](docs/telas/hoje.png) | ![Ranking](docs/telas/ranking.png) | ![Perfil](docs/telas/perfil.png) |
+
+Capturas feitas com dados de demonstração nos emuladores locais (`docs/desenvolvimento.md`).
