@@ -2,7 +2,7 @@
 
 ```sh
 npm install
-npm test              # regras puras (ranking, escudo, janela)
+npm test              # regras puras (ranking, escudo, ouro, metas)
 npm run rules:test    # regras do Firestore no emulador (precisa de Java)
 npm run build         # tsc + vite
 ```
@@ -15,7 +15,7 @@ node scripts/demo.mjs         # terminal 2: cria 5 pessoas com histórico (senha
 npm run dev:demo              # terminal 2: app em http://localhost:5199
 ```
 
-Entre com `salvador` / `123456`. O modo demo abre a janela de horário (0h às 24h) no app e nas regras do emulador, para testar a qualquer hora.
+Entre com `salvador` / `123456`. O modo demo abre o início do dia às 0h no app e nas regras do emulador, para testar a qualquer hora, e já traz metas e uma compra de exemplo.
 
 ## Rodar contra um Firebase de verdade
 

@@ -2,7 +2,7 @@
 
 ## Qual projeto
 
-O app usa hoje o projeto Firebase **`lastset-gym-app`** (o do LastSet), com coleções separadas `acordei_users`, `acordei_usernames` e `acordei_checkins`. Motivo: o login por usuário e senha precisa do Firebase Auth inicializado, e num projeto novo isso exige um clique no console (Authentication, Começar) que a linha de comando não faz sem faturamento ligado.
+O app usa hoje o projeto Firebase **`lastset-gym-app`** (o do LastSet), com coleções separadas `acordei_users`, `acordei_usernames`, `acordei_checkins`, `acordei_metas` e `acordei_compras`. Motivo: o login por usuário e senha precisa do Firebase Auth inicializado, e num projeto novo isso exige um clique no console (Authentication, Começar) que a linha de comando não faz sem faturamento ligado.
 
 Já existe um projeto próprio, **`acordei-app`** (web app e Firestore criados, regras do Acordei publicadas). Para migrar quando o dono quiser:
 

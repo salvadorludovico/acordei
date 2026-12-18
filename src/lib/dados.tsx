@@ -3,14 +3,16 @@ import {
   createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User
 } from "firebase/auth";
 import {
-  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, Timestamp
+  collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { DIAS_CARREGADOS, addDays, dayKey, emailDe, type Checkin, type Perfil } from "./dominio";
+import { addDays, dayKey, emailDe, itemDe, type Checkin, type Compra, type Meta, type Perfil } from "./dominio";
 
 const USERS = "acordei_users";
 const NAMES = "acordei_usernames";
 const CHECKINS = "acordei_checkins";
+const METAS = "acordei_metas";
+const COMPRAS = "acordei_compras";
 
 interface Dados {
   /** undefined enquanto o Firebase ainda responde; null = ninguém logado */
@@ -18,7 +20,10 @@ interface Dados {
   /** undefined enquanto carrega; null = logado mas sem perfil (falta escolher apelido e personagem) */
   perfil: Perfil | null | undefined;
   perfis: Perfil[];
+  /** Todos os check-ins desde o começo: o ouro é refeito a partir deles, então não dá para carregar só os últimos dias. */
   checkins: Checkin[];
+  metas: Meta[];
+  compras: Compra[];
   agora: Date;
   hoje: string;
 }
@@ -33,6 +38,8 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [perfis, setPerfis] = useState<Perfil[] | undefined>(undefined);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [metas, setMetas] = useState<Meta[]>([]);
+  const [compras, setCompras] = useState<Compra[]>([]);
   const [agora, setAgora] = useState(() => new Date());
 
   useEffect(() => onAuthStateChanged(auth, setUser), []);
@@ -43,10 +50,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
 
   const uid = user?.uid;
   const hoje = dayKey(agora);
-  const desde = addDays(hoje, -DIAS_CARREGADOS);
 
   useEffect(() => {
-    if (!uid) { setPerfis(undefined); setCheckins([]); return; }
+    if (!uid) { setPerfis(undefined); setCheckins([]); setMetas([]); setCompras([]); return; }
     return onSnapshot(collection(db, USERS), snap => {
       setPerfis(snap.docs.map(d => ({ uid: d.id, ...(d.data() as Omit<Perfil, "uid">) })));
     });
@@ -54,17 +60,33 @@ export function DadosProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!uid) return;
-    const q = query(collection(db, CHECKINS), where("day", ">=", desde));
-    return onSnapshot(q, snap => {
+    return onSnapshot(collection(db, CHECKINS), snap => {
       setCheckins(snap.docs.map(d => {
         const x = d.data({ serverTimestamps: "estimate" });
         return { uid: x.uid as string, day: x.day as string, at: (x.at as Timestamp).toDate() };
       }));
     });
-  }, [uid, desde]);
+  }, [uid]);
+
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(collection(db, METAS), snap => {
+      setMetas(snap.docs.map(d => { const x = d.data(); return { uid: x.uid as string, desde: x.desde as string, min: x.min as number }; }));
+    });
+  }, [uid]);
+
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(collection(db, COMPRAS), snap => {
+      setCompras(snap.docs.map(d => {
+        const x = d.data({ serverTimestamps: "estimate" });
+        return { id: d.id, uid: x.uid as string, item: x.item as string, preco: x.preco as number, at: (x.at as Timestamp).toDate() };
+      }).sort((a, b) => b.at.getTime() - a.at.getTime()));
+    });
+  }, [uid]);
 
   const perfil = uid ? (perfis === undefined ? undefined : perfis.find(p => p.uid === uid) ?? null) : null;
-  const value = useMemo(() => ({ user, perfil, perfis: perfis ?? [], checkins, agora, hoje }), [user, perfil, perfis, checkins, agora, hoje]);
+  const value = useMemo(() => ({ user, perfil, perfis: perfis ?? [], checkins, metas, compras, agora, hoje }), [user, perfil, perfis, checkins, metas, compras, agora, hoje]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -87,3 +109,18 @@ export const idCheckin = (uid: string, dia: string) => `${uid}_${dia}`;
 /** A hora é a do servidor (serverTimestamp): ninguém digita horário. O dia do documento vem do relógio do aparelho e as regras conferem. */
 export const registrarAcordei = (uid: string, dia: string) => setDoc(doc(db, CHECKINS, idCheckin(uid, dia)), { uid, day: dia, at: serverTimestamp() });
 export const desfazerAcordei = (uid: string, dia: string) => deleteDoc(doc(db, CHECKINS, idCheckin(uid, dia)));
+
+// ---------- Meta de acordar ----------
+/** A meta nova vale a partir de amanhã (as regras conferem), e cada mudança é um documento, para os dias passados manterem a meta que tinham. */
+export const salvarMeta = (uid: string, hoje: string, min: number) => {
+  const desde = addDays(hoje, 1);
+  return setDoc(doc(db, METAS, `${uid}_${desde}`), { uid, desde, min });
+};
+
+// ---------- Mercador ----------
+/** O saldo é conferido no app (as regras não somam ouro). A compra não tem volta. */
+export const comprar = (uid: string, itemId: string) => {
+  const item = itemDe(itemId);
+  if (!item) throw new Error("item desconhecido");
+  return setDoc(doc(collection(db, COMPRAS)), { uid, item: item.id, preco: item.preco, at: serverTimestamp() });
+};

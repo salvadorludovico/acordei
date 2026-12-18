@@ -1,6 +1,6 @@
 // Teste das regras do Firestore (firestore.rules) no emulador, falando com a API REST dele. Rode com `npm run rules:test` (precisa de Java).
 // Nunca toca no Firebase de verdade: sem o emulador, o script nem começa.
-// O relógio do emulador é o real, então a janela das 03:00 às 13:00 é trocada no texto das regras: `true` (sempre aberta) ou `false` (sempre fechada).
+// O relógio do emulador é o real, então o início do dia (a partir das 03:00) é trocado no texto das regras: `true` (sempre aberto) ou `false` (sempre fechado).
 import fs from "node:fs";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
@@ -9,12 +9,12 @@ const PROJECT = process.env.GCLOUD_PROJECT || "demo-acordei";
 const ROOT = `projects/${PROJECT}/databases/(default)/documents`;
 const BASE = `http://${HOST}/v1/${ROOT}`;
 
-const JANELA = "h >= 3 && h < 13";
+const JANELA = "return h >= 3;";
 const fonte = fs.readFileSync("firestore.rules", "utf8");
 if (!fonte.includes(JANELA)) { console.error("A condição da janela mudou em firestore.rules; ajuste JANELA no teste."); process.exit(1); }
 async function regras(janela) {
   const r = await fetch(`http://${HOST}/emulator/v1/projects/${PROJECT}:securityRules`, {
-    method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: fonte.replace(JANELA, String(janela)) }] } })
+    method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: fonte.replace(JANELA, `return ${janela};`) }] } })
   });
   if (!r.ok) throw new Error(`Não carregou as regras: ${await r.text()}`);
 }
@@ -119,10 +119,50 @@ await commit("owner", set(`acordei_checkins/bia_2020-01-01`, { uid: "bia", day: 
 await ok("desfazer dentro de 5 minutos (check-in recém-criado pelo dono)", commit("owner", set(`acordei_checkins/bia_x`, { uid: "bia", day: dia, at: new Date(Date.now() - 60e3) })));
 await ok("desfazer recente", commit("bia", del(`acordei_checkins/bia_x`)));
 
-// ---------- Janela fechada ----------
+// ---------- Metas ----------
+const amanha = new Date(local.getTime() + 86400e3).toISOString().slice(0, 10);
+const depoisDeAmanha = new Date(local.getTime() + 2 * 86400e3).toISOString().slice(0, 10);
+const meta = (uid, d = amanha, min = 360, extra = {}) => commit(uid, set(`acordei_metas/${uid}_${d}`, { uid, desde: d, min, ...extra }));
+await ok("meta: para amanhã", meta("ana"));
+await ok("meta: trocar a de amanhã antes da virada", meta("ana", amanha, 420));
+await ok("meta: 03:00 (limite de baixo)", meta("ana", amanha, 180));
+await ok("meta: 23:59 (limite de cima)", meta("ana", amanha, 1439));
+await no("meta: para hoje (ficaria valendo sobre quem já acordou)", meta("ana", dia));
+await no("meta: para ontem", meta("ana", ontem));
+await no("meta: para depois de amanhã", meta("ana", depoisDeAmanha));
+await no("meta: antes das 03:00", meta("ana", amanha, 179));
+await no("meta: depois das 23:59", meta("ana", amanha, 1440));
+await no("meta: hora quebrada", meta("ana", amanha, 360.5));
+await no("meta: hora como texto", meta("ana", amanha, "06:00"));
+await no("meta: campo extra", meta("ana", amanha, 360, { bonus: 9 }));
+await no("meta: id de outra pessoa", commit("bia", set(`acordei_metas/ana_${amanha}`, { uid: "bia", desde: amanha, min: 360 })));
+await no("meta: uid de outra pessoa", commit("bia", set(`acordei_metas/bia_${amanha}`, { uid: "ana", desde: amanha, min: 360 })));
+await no("meta: id fora do padrão", commit("ana", set("acordei_metas/qualquer", { uid: "ana", desde: amanha, min: 360 })));
+await no("meta: sem perfil", meta("caio"));
+await no("meta: apagar", commit("ana", del(`acordei_metas/ana_${amanha}`)));
+await ok("metas: leitura logada", read("bia", `acordei_metas/ana_${amanha}`));
+await no("metas: leitura sem login", read(null, `acordei_metas/ana_${amanha}`));
+
+// ---------- Mercador ----------
+const compra = (uid, extra = {}, id = "c1", agora = ["at"]) => commit(uid, set(`acordei_compras/${id}`, { uid, item: "magicka", preco: 25, ...extra }, agora));
+await ok("compra: Noite de Magicka pelo preço do catálogo", compra("ana"));
+await ok("compra: a mesma pessoa pode comprar de novo", compra("ana", {}, "c2"));
+await no("compra: preço menor que o do catálogo", compra("bia", { preco: 1 }, "c3"));
+await no("compra: preço maior que o do catálogo", compra("bia", { preco: 30 }, "c3"));
+await no("compra: item fora do catálogo", compra("bia", { item: "espada" }, "c3"));
+await no("compra: em nome de outra pessoa", commit("bia", set("acordei_compras/c3", { uid: "ana", item: "magicka", preco: 25 }, ["at"])));
+await no("compra: hora digitada", commit("bia", set("acordei_compras/c3", { uid: "bia", item: "magicka", preco: 25, at: new Date(Date.now() - 3600e3) })));
+await no("compra: campo extra", compra("bia", { desconto: 25 }, "c3"));
+await no("compra: sem perfil", compra("caio", {}, "c3"));
+await no("compra: editar", commit("ana", patch("acordei_compras/c1", { preco: 0 }, ["preco"])));
+await no("compra: desfazer", commit("ana", del("acordei_compras/c1")));
+await ok("compras: leitura logada", read("bia", "acordei_compras/c1"));
+await no("compras: leitura sem login", read(null, "acordei_compras/c1"));
+
+// ---------- Início do dia ----------
 await regras(false);
 await reset(); await commit("owner", set("acordei_users/ana", { ...perfil("ana"), createdAt: new Date() }));
-await no("check-in fora da janela de horário", acordei("ana"));
+await no("check-in antes das 03:00", acordei("ana"));
 await regras(true);
 await ok("check-in com a janela aberta", acordei("ana"));
 

@@ -1,20 +1,21 @@
 import { useDados } from "../lib/dados";
-import { fmtMin, ranking, type Linha, type Periodo } from "../lib/dominio";
+import { fmtMin, ouroGanho, ranking, type Linha, type Periodo } from "../lib/dominio";
 import { irPara, type Rota } from "../lib/route";
-import { Cartao, Escudo, Icone, Sprite, Titulo } from "../components/ui";
+import { Cartao, Escudo, Icone, Moeda, Sprite, Titulo } from "../components/ui";
+import { ContadorOuro } from "../components/Ouro";
 
 const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
 const vit = (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`;
 
 export function Ranking({ rota }: { rota: Rota }) {
-  const { perfis, checkins, hoje, user } = useDados();
+  const { perfis, checkins, metas, hoje, user } = useDados();
   const periodo: Periodo = rota.periodo ?? 7;
   const { ranqueados, fora } = ranking(perfis, checkins, hoje, periodo);
   const ir = (l: Linha) => irPara(`#/historico/${l.perfil.uid}`);
 
   return (
     <main className="tela">
-      <header className="topo"><h1 className="px">Ranking</h1></header>
+      <header className="topo"><h1 className="px">Ranking</h1><ContadorOuro /></header>
       <div className="abas2" role="tablist">
         {([7, 30] as const).map(p => (
           <button key={p} role="tab" aria-selected={periodo === p} className={periodo === p ? "on" : ""} onClick={() => irPara(`#/ranking/${p}`)}>{p} dias</button>
@@ -32,7 +33,10 @@ export function Ranking({ rota }: { rota: Rota }) {
               <span>{l.perfil.nick}{l.perfil.shield && <Escudo />}</span>
               <small>{dias(l.dias)} · {vit(l.vitorias)}{l.empate && " · empate"}</small>
             </span>
-            <span className="hora peq">{fmtMin(l.media)}</span>
+            <span className="coluna-dir">
+              <span className="hora peq">{fmtMin(l.media)}</span>
+              <span className="ouro-col" title="Ouro ganho desde o começo"><Moeda size={13} />{ouroGanho(l.perfil.uid, checkins, metas)}</span>
+            </span>
           </Cartao>
         ))}
       </div>
@@ -55,6 +59,7 @@ export function Ranking({ rota }: { rota: Rota }) {
         <b>Como conta</b>
         <ul>
           <li>Todo mundo entra no ranking a partir do primeiro check-in. A média é só dos dias em que a pessoa registrou, e a contagem de dias aparece ao lado: média de 1 dia é média de 1 dia.</li>
+          <li>O ouro ao lado da hora é o total ganho desde o começo, sem descontar o que foi gasto no Mercador. Ele não muda a ordem: o ranking é só pela média de quando se acorda.</li>
           <li>Vitória é ser o primeiro a acordar no dia, com pelo menos duas pessoas registradas.</li>
           <li>Com o escudo ligado, sábado e domingo não contam nem a favor nem contra.</li>
           <li>Empate: mesma média no minuto, mesmos dias e mesmas vitórias. Antes disso, quem tem mais dias e depois mais vitórias fica na frente.</li>

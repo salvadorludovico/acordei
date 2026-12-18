@@ -3,6 +3,7 @@ import { desfazerAcordei, registrarAcordei, useDados } from "../lib/dados";
 import { DESFAZER_MS, JANELA, estadoJanela, fmtMin, isDiaBlindavel, minutosDoDia, conta } from "../lib/dominio";
 import { irPara } from "../lib/route";
 import { Cartao, Escudo, Icone, Sprite, Titulo } from "../components/ui";
+import { ContadorOuro } from "../components/Ouro";
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
 
@@ -42,8 +43,11 @@ export function Hoje() {
   return (
     <main className="tela">
       <header className="topo">
-        <h1 className="px">Acordei</h1>
-        <p className="data">{fmtData.format(agora)}</p>
+        <div>
+          <h1 className="px">Acordei</h1>
+          <p className="data">{fmtData.format(agora)}</p>
+        </div>
+        <ContadorOuro />
       </header>
 
       <Cartao className="heroi" destaque>
@@ -61,11 +65,10 @@ export function Hoje() {
             {janela === "aberta" && (
               <>
                 <button className="botao grande" disabled={ocupado} onClick={acordei}>{ocupado ? "..." : "Acordei!"}</button>
-                <p className="sub">Vale das {fmtMin(JANELA.inicio)} às {fmtMin(JANELA.fim)}. A hora é a do servidor.{bloqueado && " Hoje seu escudo está ligado: o registro aparece, mas não conta no ranking."}</p>
+                <p className="sub">Vale o dia todo, a partir das {fmtMin(JANELA.inicio)}. A hora é a do servidor.{bloqueado && " Hoje seu escudo está ligado: o registro aparece, mas não conta no ranking."}</p>
               </>
             )}
             {janela === "antes" && <p className="sub"><b>Ainda é madrugada.</b> O botão abre às {fmtMin(JANELA.inicio)}. Volte a dormir.</p>}
-            {janela === "depois" && <p className="sub"><b>Hoje o horário passou.</b> O botão só vale até as {fmtMin(JANELA.fim)}. Amanhã tem mais.</p>}
           </>
         )}
         {erro && <p className="erro" role="alert">{erro}</p>}

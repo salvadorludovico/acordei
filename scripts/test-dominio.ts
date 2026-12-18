@@ -1,12 +1,12 @@
 // Teste das regras puras (npm test). Sem dependências: node --experimental-strip-types.
 import assert from "node:assert/strict";
-import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, vencedoresPorDia, linhas, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
+import { dayKey, minutosDoDia, fmtMin, addDays, weekday, isDiaBlindavel, estadoJanela, ranking, bonusMeta, metaDoDia, ouroDosDias, ouroGanho, saldoOuro, sequenciaMeta, type Meta, type Compra, vencedoresPorDia, linhas, normalizaUsuario, USUARIO_RE, type Perfil, type Checkin } from "../src/lib/dominio.ts";
 
 let n = 0;
 const t = (nome: string, f: () => void) => { f(); n++; console.log("ok", nome); };
 
 // 2026-12-18 é sexta. 09:30 UTC = 06:30 em Brasília.
-const em = (dia: string, hm: string) => new Date(`${dia}T${String(Number(hm.slice(0, 2)) + 3).padStart(2, "0")}:${hm.slice(3)}:00Z`);
+const em = (dia: string, hm: string) => new Date(new Date(`${dia}T${hm}:00Z`).getTime() + 3 * 3600e3);
 
 t("dia e hora em Brasília", () => {
   assert.equal(dayKey(new Date("2026-12-18T02:59:00Z")), "2026-12-17"); // 23:59 do dia 17
@@ -18,11 +18,12 @@ t("dias da semana", () => {
   assert.deepEqual(["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map(isDiaBlindavel), [false, false, true, true, false]);
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
 });
-t("janela de check-in", () => {
+t("início do dia", () => {
   assert.equal(estadoJanela(em("2026-12-18", "02:59")), "antes");
   assert.equal(estadoJanela(em("2026-12-18", "03:00")), "aberta");
   assert.equal(estadoJanela(em("2026-12-18", "12:59")), "aberta");
-  assert.equal(estadoJanela(em("2026-12-18", "13:00")), "depois");
+  assert.equal(estadoJanela(em("2026-12-18", "13:00")), "aberta"); // sem limite à tarde
+  assert.equal(estadoJanela(em("2026-12-18", "23:59")), "aberta");
 });
 
 const P = (uid: string, shield = false): Perfil => ({ uid, username: uid, nick: uid, char: "sapo", shield });
@@ -91,5 +92,66 @@ t("usuário", () => {
   assert.ok(!USUARIO_RE.test("an"));
   assert.ok(!USUARIO_RE.test("ana@x"));
   assert.ok(!USUARIO_RE.test("Ana"));
+});
+
+const M = (uid: string, desde: string, hm: string): Meta => ({ uid, desde, min: Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3)) });
+t("faixas da meta", () => {
+  assert.deepEqual(["04:00", "05:00", "07:00", "07:01", "09:00", "09:01", "11:00", "11:01", "12:00"].map(h => bonusMeta(M("x", "", h).min)), [3, 3, 3, 2, 2, 1, 1, 0, 0]);
+});
+t("ouro: exemplo do dono (Paulo primeiro, dono em segundo, JP ainda não)", () => {
+  const cs = [C("paulo", "2026-12-21", "05:00"), C("dono", "2026-12-21", "06:00")];
+  assert.equal(ouroGanho("paulo", cs, []), 2);
+  assert.equal(ouroGanho("dono", cs, []), 1);
+  assert.equal(ouroGanho("jp", cs, []), 0);
+  const d = ouroDosDias("paulo", [...cs, C("jp", "2026-12-21", "09:00")], []);
+  assert.deepEqual([d[0].checkin, d[0].depois, d[0].bonus, d[0].total], [1, 2, 0, 3]); // JP acordou depois: Paulo ganha mais 1
+});
+t("ouro: só conta quem registrou, e a hora exata (empate não é depois)", () => {
+  const cs = [C("a", "2026-12-21", "05:00"), C("b", "2026-12-21", "05:00"), C("c", "2026-12-21", "05:01"), C("a", "2026-12-20", "07:00")];
+  assert.equal(ouroDosDias("a", cs, []).find(x => x.day === "2026-12-21")!.depois, 1);
+  assert.equal(ouroDosDias("c", cs, []).find(x => x.day === "2026-12-21")!.depois, 0);
+});
+t("ouro: meta cumprida rende bônus pela faixa, no minuto exato", () => {
+  const metas = [M("a", "2026-12-01", "06:00")];
+  assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:00")], metas)[0].bonus, 3);
+  const tarde = { uid: "a", day: "2026-12-21", at: new Date(em("2026-12-21", "06:00").getTime() + 59000) }; // 06:00:59 ainda é o minuto 06:00
+  assert.equal(ouroDosDias("a", [tarde], metas)[0].bonus, 3);
+  assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:01")], metas)[0].bonus, 0);
+  assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:01")], [M("a", "2026-12-01", "08:30")])[0].bonus, 2);
+  assert.equal(ouroDosDias("a", [C("a", "2026-12-21", "06:00")], [M("a", "2026-12-01", "12:00")])[0].bonus, 0); // meta frouxa não rende
+});
+t("meta: mudança vale a partir de `desde` e o histórico preserva os dias passados", () => {
+  const metas = [M("a", "2026-12-10", "06:00"), M("a", "2026-12-20", "09:30"), M("b", "2026-12-01", "05:00")];
+  assert.equal(metaDoDia(metas, "a", "2026-12-09"), null);
+  assert.equal(metaDoDia(metas, "a", "2026-12-19"), 6 * 60);
+  assert.equal(metaDoDia(metas, "a", "2026-12-20"), 9 * 60 + 30);
+  const cs = [C("a", "2026-12-19", "07:00"), C("a", "2026-12-21", "07:00")];
+  const d = ouroDosDias("a", cs, metas);
+  assert.deepEqual(d.map(x => [x.day, x.bateu, x.bonus]), [["2026-12-21", true, 1], ["2026-12-19", false, 0]]); // no dia 19 a meta ainda era 06:00
+});
+t("ouro: dia blindado também rende", () => {
+  const cs = [C("a", "2026-12-20", "06:00"), C("b", "2026-12-20", "07:00")]; // domingo
+  assert.equal(ouroGanho("a", cs, []), 2);
+});
+t("saldo: ganho menos compras", () => {
+  const cs = [C("a", "2026-12-21", "06:00"), C("b", "2026-12-21", "07:00")];
+  const compras: Compra[] = [{ id: "1", uid: "a", item: "magicka", preco: 25, at: new Date() }, { id: "2", uid: "b", item: "magicka", preco: 25, at: new Date() }];
+  assert.equal(saldoOuro("a", cs, [], []), 2);
+  assert.equal(saldoOuro("a", cs, [], compras), -23);
+  assert.equal(saldoOuro("b", cs, [], compras.slice(0, 1)), 1);
+});
+t("sequência da meta: pula o fim de semana blindado, quebra em falta e meta perdida", () => {
+  const metas = [M("a", "2026-12-01", "06:00")];
+  // 2026-12-21 segunda; 19 e 20 sábado e domingo; 18 sexta
+  const bom = (d: string) => C("a", d, "05:30");
+  const s = (shield: boolean, cs: Checkin[], hoje = "2026-12-21") => sequenciaMeta(P("a", shield), cs, metas, hoje);
+  assert.equal(s(true, [bom("2026-12-18"), bom("2026-12-21")]), 2); // sábado e domingo blindados, sem check-in: não quebram
+  assert.equal(s(true, [bom("2026-12-18"), C("a", "2026-12-20", "10:00"), bom("2026-12-21")]), 2); // domingo blindado, mesmo perdido: pulado
+  assert.equal(s(false, [bom("2026-12-18"), bom("2026-12-21")]), 1); // sem escudo, o fim de semana vazio quebra
+  assert.equal(s(false, [bom("2026-12-18"), bom("2026-12-19"), bom("2026-12-20"), bom("2026-12-21")]), 4);
+  assert.equal(s(false, [bom("2026-12-18"), bom("2026-12-20"), bom("2026-12-21")]), 2); // sábado falhou
+  assert.equal(s(false, [bom("2026-12-20")], "2026-12-21"), 1); // hoje ainda sem check-in não quebra
+  assert.equal(s(false, [C("a", "2026-12-21", "06:30")]), 0); // meta perdida hoje
+  assert.equal(s(false, []), 0);
 });
 console.log(`${n} grupos de teste passaram`);

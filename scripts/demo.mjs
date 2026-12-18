@@ -6,8 +6,8 @@ const PROJECT = "demo-acordei";
 const FS = "127.0.0.1:8080", AUTH = "127.0.0.1:9099";
 const ROOT = `projects/${PROJECT}/databases/(default)/documents`;
 
-// Janela sempre aberta nas regras do emulador, para poder testar fora das 03:00 às 13:00.
-const fonte = fs.readFileSync("firestore.rules", "utf8").replace("h >= 3 && h < 13", "true");
+// Início do dia sempre aberto nas regras do emulador, para poder testar antes das 03:00.
+const fonte = fs.readFileSync("firestore.rules", "utf8").replace("return h >= 3;", "return true;");
 await fetch(`http://${FS}/emulator/v1/projects/${PROJECT}:securityRules`, { method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: fonte }] } }) });
 await fetch(`http://${FS}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: "DELETE" });
 await fetch(`http://${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: "DELETE" });
@@ -44,4 +44,14 @@ for (const g of GENTE) {
   }
   if (g.hm) await grava(`acordei_checkins/${localId}_${hoje}`, { uid: localId, day: hoje, at: em(hoje, g.hm) });
 }
+// Metas de algumas pessoas (valendo desde ontem, para o dia de hoje já contar) e uma compra de exemplo
+const ids = {};
+for (const g of GENTE) {
+  const r = await fetch(`http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: `${g.u}@acordei.local`, password: "123456", returnSecureToken: true }) });
+  ids[g.u] = (await r.json()).localId;
+}
+const num = v => ({ integerValue: String(v) });
+const gravaMeta = (u, min) => fetch(`http://${FS}/v1/${ROOT}/acordei_metas/${ids[u]}_${soma(hoje, -14)}`, { method: "PATCH", headers: { authorization: "Bearer owner", "content-type": "application/json" }, body: JSON.stringify({ fields: { uid: { stringValue: ids[u] }, desde: { stringValue: soma(hoje, -14) }, min: num(min) } }) });
+await gravaMeta("salvador", 6 * 60 + 40); await gravaMeta("marina", 5 * 60 + 30); await gravaMeta("pedro", 6 * 60 + 15);
+await fetch(`http://${FS}/v1/${ROOT}/acordei_compras/demo1`, { method: "PATCH", headers: { authorization: "Bearer owner", "content-type": "application/json" }, body: JSON.stringify({ fields: { uid: { stringValue: ids.marina }, item: { stringValue: "magicka" }, preco: num(25), at: { timestampValue: new Date(Date.now() - 3600e3).toISOString() } } }) });
 console.log("demo pronta: entre com salvador / 123456 (ou marina, pedro, joana, caio)");

@@ -7,6 +7,8 @@ const GRADES = {
   calendario: ["..x.....x..", "xxxxxxxxxxx", "x.........x", "xxxxxxxxxxx", "x.x.x.x.x.x", "x.........x", "x.x.x.x.x.x", "x.........x", "x.x.x.x.x.x", "x.........x", "xxxxxxxxxxx"],
   pessoa: ["...xxxxx...", "..xxxxxxx..", "..xxxxxxx..", "..xxxxxxx..", "...xxxxx...", ".....x.....", ".xxxxxxxxx.", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx"],
   escudo: ["xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", ".xxxxxxxxx.", ".xxxxxxxxx.", "..xxxxxxx..", "...xxxxx...", "....xxx....", ".....x....."],
+  chapeu: [".....x.....", "....xxx....", "....xxx....", "...xxxxx...", "...xxxxx...", "..xxxxxxx..", "..xxxxxxx..", ".xxxxxxxxx.", "...........", "xxxxxxxxxxx", "xxxxxxxxxxx"],
+  bolsa: ["....xxx....", "...x...x...", "...x...x...", "..xxxxxxx..", ".xxxxxxxxx.", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", ".xxxxxxxxx.", "..xxxxxxx.."],
   coroa: ["x....x....x", "xx..xxx..xx", "xxx.xxx.xxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "...........", "...........", "...........", "..........."]
 } as const;
 export type NomeIcone = keyof typeof GRADES;
@@ -36,4 +38,25 @@ export function Cartao({ children, className = "", onClick, destaque }: { childr
 
 export function Titulo({ children }: { children: ReactNode }) {
   return <h2 className="titulo-secao">{children}</h2>;
+}
+
+/** Desenho em pixels com cores próprias (a moeda e a chama não usam currentColor). */
+function Pixels({ grade, cores, width, height, className = "", title }: { grade: string[]; cores: Record<string, string>; width: number; height: number; className?: string; title?: string }) {
+  return (
+    <svg className={`icone ${className}`} width={width} height={height} viewBox={`0 0 ${grade[0].length} ${grade.length}`} shapeRendering="crispEdges" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      {grade.flatMap((linha, y) => [...linha].map((c, x) => (cores[c] ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={cores[c]} /> : null)))}
+    </svg>
+  );
+}
+
+const MOEDA = ["....oooo....", "..oolllloo..", ".olllllgggo.", ".ollgssgggo.", "ollgsggsggdo", "ollsgssgsddo", "ollsgssgsddo", "olggsggsgddo", ".ogggssgddo.", ".ogggdddddo.", "..ooddddoo..", "....oooo...."];
+/** Moeda de ouro com um sol no centro. */
+export function Moeda({ size = 20, className = "" }: { size?: number; className?: string }) {
+  return <Pixels grade={MOEDA} cores={{ o: "#3a2408", g: "#ffc94d", l: "#ffe699", d: "#d99a1f", s: "#8a5a10" }} width={size} height={size} className={`moeda ${className}`} />;
+}
+
+const CHAMA = ["...o...", "..oo...", "..ooo.o", ".oooooo", "ooyyyoo", "ooyyyoo", ".oyyyo.", "..ooo.."];
+/** Chama da sequência de metas cumpridas. */
+export function Chama({ size = 16, className = "" }: { size?: number; className?: string }) {
+  return <Pixels grade={CHAMA} cores={{ o: "#ff8a3d", y: "#ffe08a" }} width={Math.round((size * 7) / 8)} height={size} className={`chama ${className}`} />;
 }

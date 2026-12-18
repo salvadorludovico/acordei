@@ -13,7 +13,7 @@ Tomadas sem consulta ao dono, que pediu para não ser perguntado. Para mudar uma
 
 - Um por pessoa por dia, em `acordei_checkins/<uid>_<AAAA-MM-DD>`. A hora é `serverTimestamp`, conferida pelas regras (`at == request.time`); o dia do documento também é conferido contra a hora do servidor.
 - Dia e horas em America/Sao_Paulo. As regras usam UTC-3 fixo, porque o Brasil não tem horário de verão desde 2019.
-- Janela: das 03:00 até antes das 13:00. Antes, o app diz que ainda é madrugada; depois, que o horário passou. As regras recusam fora da janela.
+- Início do dia: 03:00 em Brasília. Antes disso o app diz que ainda é madrugada e as regras recusam. Não há mais limite à tarde (antes era 13:00): dá para registrar até a meia-noite, e quem acorda tarde só fica mais abaixo no ranking.
 - Desfazer: só o dono e só nos 5 minutos seguintes (toque sem querer). A hora nunca é editável.
 - Sem internet o botão não funciona (a hora precisa vir do servidor), e o app não guarda check-in na fila para não entrar depois com outra hora.
 
@@ -34,7 +34,31 @@ Tomadas sem consulta ao dono, que pediu para não ser perguntado. Para mudar uma
 
 ## Personagens
 
-Oito, em três poses cada (parado, dormindo, acordado). Os quatro primeiros vêm das imagens do dono: Louva Madruga, Sapo de Gala, Lagarto Solar e Seu Cágado. Os outros quatro são originais, nos arquétipos que o dono indicou: Gnomo Fagulha (gnomo inventor de cabelo e barba vermelhos, com faixa e lente verde), Orcão Presa-Mansa (orc grande de presas, cabelo preto, barba trançada e colar de dente e garra), Tio Barbalaranja (anão velho de nariz redondo, barba e sobrancelhas laranja, rindo) e Gobi Tremelique (goblin magro de orelhas e nariz compridos, sorriso nervoso). Os sprites são feitos à mão em código (`scripts/gerar-sprites.mjs`): o Gemini de imagem estava sem cota na chave disponível (plano gratuito, limite 0). As imagens de referência não estão no repositório. A lista de ids também está em `firestore.rules`.
+Oito, em três poses cada (parado, dormindo, acordado). Os nomes são arquétipos de fantasia, raça mais ofício, sem personagem de jogo nenhum (decisão do dono: os primeiros nomes pareceram bobos, e os nomes próprios inventados do mockup, enfeitados demais): Louva-a-Deus Monge, Sapo Bardo, Lagarto Xamã, Tartaruga Anciã, Gnomo Engenhoqueiro, Orc Guerreiro, Anão Ferreiro e Goblin Mercador. Cada um tem uma frase de uma linha, épica com uma piscadela sobre acordar. Os ids guardados (`louva`, `sapo`, `lagarto`, `tartaruga`, `gnomo`, `orc`, `anao`, `goblin`) não mudaram, então quem já tinha escolhido continua com o mesmo personagem; os nomes ficam em `src/lib/personagens.ts`.
+
+Os quatro primeiros vêm das imagens do dono. Os outros quatro são originais, nos arquétipos que ele indicou (gnomo inventor de cabelo e barba vermelhos, orc grande de presas com barba trançada e colar, anão velho de barba laranja rindo, goblin magro de orelhas compridas). Os sprites são feitos à mão em código (`scripts/gerar-sprites.mjs`): o Gemini de imagem estava sem cota na chave disponível (plano gratuito, limite 0). As imagens de referência não estão no repositório. A lista de ids também está em `firestore.rules`.
+
+## Ouro
+
+- O ouro **nunca é guardado**: é refeito do zero com os check-ins, as metas e as compras (`ouroDosDias`, `saldoOuro` em `src/lib/dominio.ts`, com testes). Por isso vale desde o primeiro dia (retroativo) e ninguém consegue inflar o próprio saldo. O app carrega todos os check-ins desde o começo, não só os últimos 35 dias, porque o saldo depende deles; com um grupo de amigos o volume é pequeno.
+- Por dia: **+1** por registrar, **+1** por cada pessoa que registrou **depois** de você no mesmo dia (quem não registrou não conta; empate no mesmo instante não é "depois") e o **bônus da meta**. Exemplo do dono: Paulo primeiro, o dono em segundo, JP ainda não: Paulo 2, dono 1. Se o JP acordar depois, Paulo e o dono ganham mais 1.
+- O **escudo só protege o ranking**: sábado e domingo blindados rendem ouro normalmente.
+- Saldo = ganho menos compras. No ranking a coluna de ouro mostra o **total ganho**, sem descontar compras (gastar no Mercador não derruba ninguém), e não muda a ordem, que continua pela média da hora.
+- Na tela: ficha com moeda (um sol no centro) e, ao lado, a chama da sequência de metas, no topo de Hoje, Ranking, Perfil e Mercador. Tocar abre uma folha com o ouro de hoje, as regras ("como ganhar ouro") e o botão "Ver histórico" (`#/ouro`: por dia, o check-in, as pessoas depois, a meta e o que foi gasto). Não há cartão de ouro dentro da tela Hoje, de propósito: ela fica limpa.
+
+## Meta de acordar
+
+- Cada pessoa escolhe uma hora no Perfil (de 04:00 a 12:00, de 15 em 15 minutos). Cumprir é registrar **até a hora da meta**, no minuto (06:00:59 ainda cumpre a de 06:00).
+- Bônus pela ousadia da meta: de 05:00 a 07:00, **+3**; de 07:01 a 09:00, **+2**; de 09:01 a 11:00, **+1**; de 11:01 em diante, **+0**. Meta que não foi cumprida não rende nada (`FAIXAS_META`).
+- Mudar a meta vale **a partir de amanhã**, para ninguém ajustar depois de acordar. Cada mudança é um documento em `acordei_metas/<uid>_<primeiro dia>`, então o histórico fica e os dias passados mantêm a meta que tinham (`metaDoDia`). As regras só aceitam `desde` igual a amanhã (hora do servidor) e permitem regravar a meta de amanhã até a virada.
+- **Sequência de metas** (a chama): dias seguidos com a meta cumprida, até hoje. Sábado e domingo blindados são pulados: não quebram nem somam. Hoje sem registro ainda não quebra a sequência. Não existe segunda moeda.
+
+## Mercador
+
+- Aba própria, com uma barraca de feira (toldo listrado, balcão e o Goblin Mercador). Catálogo em `CATALOGO` (`src/lib/dominio.ts`); hoje só a **Noite de Magicka**, por **25 de ouro** (Magicka é o jogo cooperativo da turma; comprar é combinar uma noite de jogo).
+- Comprar pede confirmação e **não tem volta**. A compra vira um documento em `acordei_compras` (`uid`, `item`, `preco`, `at` do servidor). As regras só deixam criar a própria compra, de item do catálogo e pelo preço dele, e não deixam editar nem apagar.
+- As compras recentes (as 10 últimas) aparecem para todos na tela do Mercador ("Fulano comprou Noite de Magicka"), para a turma saber que há uma noite de jogo.
+- **Lacuna conhecida:** o saldo é conferido **só no app**. As regras do Firestore não conseguem somar o ouro (ele vem dos check-ins e das metas de várias pessoas), então alguém com o app adulterado poderia criar uma compra sem saldo. É um app de amigos e o preço e o item estão travados nas regras; o efeito seria um saldo negativo visível a todos. Se isso virar problema, o caminho é uma função no servidor que confere e grava a compra.
 
 ## Visual
 

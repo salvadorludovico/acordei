@@ -38,14 +38,14 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
-    // Check-in: um por pessoa por dia (id uid_AAAA-MM-DD), com a hora do servidor, só dentro da janela e sem edição.
+    // Check-in: um por pessoa por dia (id uid_AAAA-MM-DD), com a hora do servidor, a partir das 03:00 e sem edição.
     // Brasília é UTC-3 o ano todo (sem horário de verão desde 2019), por isso o deslocamento fixo de 3 horas.
-    // A janela (03:00 até antes das 13:00) é a de JANELA em src/lib/dominio.ts. Mudou lá, mude aqui.
+    // O início do dia (03:00, sem limite à tarde) é o de JANELA em src/lib/dominio.ts. Mudou lá, mude aqui.
     match /acordei_checkins/{id} {
       function local() { return request.time - duration.value(3, 'h'); }
       function dois(n) { return (n < 10 ? '0' : '') + string(n); }
       function diaDeHoje() { return string(local().year()) + '-' + dois(local().month()) + '-' + dois(local().day()); }
-      function naJanela() { let h = local().hours(); return h >= 3 && h < 13; }
+      function naJanela() { let h = local().hours(); return h >= 3; }
 
       allow read: if acordeiLogado();
       allow create: if acordeiLogado() && acordeiTemPerfil()
@@ -58,6 +58,36 @@ service cloud.firestore {
       // Desfazer toque sem querer: só o dono e só nos primeiros 5 minutos (DESFAZER_MS em dominio.ts). Editar a hora não existe.
       allow delete: if acordeiLogado() && resource.data.uid == request.auth.uid
         && request.time < resource.data.at + duration.value(5, 'm');
+    }
+
+    // Meta de acordar: um documento por mudança (id uid_AAAA-MM-DD, onde o dia é o primeiro em que a meta vale). A mudança só vale a partir de amanhã
+    // (o app guarda o histórico, para os dias passados ficarem com a meta que tinham). Dá para regravar a meta de amanhã até a virada do dia; apagar, não.
+    match /acordei_metas/{id} {
+      function localM() { return request.time - duration.value(3, 'h') + duration.value(1, 'd'); }
+      function doisM(n) { return (n < 10 ? '0' : '') + string(n); }
+      function amanha() { return string(localM().year()) + '-' + doisM(localM().month()) + '-' + doisM(localM().day()); }
+      function metaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'desde', 'min'])
+          && d.uid == request.auth.uid
+          && d.desde == amanha()
+          && id == request.auth.uid + '_' + d.desde
+          && d.min is int && d.min >= 180 && d.min <= 1439;
+      }
+      allow read: if acordeiLogado();
+      allow create, update: if acordeiLogado() && acordeiTemPerfil() && metaValida();
+    }
+
+    // Mercador: uma compra por documento, criada pela própria pessoa, só de item do catálogo (CATALOGO em src/lib/dominio.ts) e pelo preço dele. Sem edição nem desfazer.
+    // Lacuna conhecida: as regras não somam o ouro de ninguém (o saldo vem dos check-ins e das metas, que o Firestore não consegue ler em conta), então "tem saldo" é conferido no app. É um app de amigos; ver docs/decisoes.md.
+    match /acordei_compras/{id} {
+      allow read: if acordeiLogado();
+      allow create: if acordeiLogado() && acordeiTemPerfil()
+        && request.resource.data.keys().hasOnly(['uid', 'item', 'preco', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.item == 'magicka'
+        && request.resource.data.preco == 25
+        && request.resource.data.at == request.time;
     }
   }
 }

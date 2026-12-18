@@ -7,10 +7,13 @@ import { Hoje } from "./screens/Hoje";
 import { Ranking } from "./screens/Ranking";
 import { Historico } from "./screens/Historico";
 import { Perfil } from "./screens/Perfil";
+import { Mercador } from "./screens/Mercador";
+import { OuroHistorico } from "./screens/OuroHistorico";
 
 const ABAS: { aba: Aba; rotulo: string; icone: NomeIcone; hash: string }[] = [
   { aba: "hoje", rotulo: "Hoje", icone: "sol", hash: "#/hoje" },
   { aba: "ranking", rotulo: "Ranking", icone: "trofeu", hash: "#/ranking/7" },
+  { aba: "mercador", rotulo: "Mercador", icone: "bolsa", hash: "#/mercador" },
   { aba: "historico", rotulo: "Histórico", icone: "calendario", hash: "#/historico" },
   { aba: "perfil", rotulo: "Perfil", icone: "pessoa", hash: "#/perfil" }
 ];
@@ -25,6 +28,8 @@ function Conteudo() {
     <>
       {rota.aba === "hoje" && <Hoje />}
       {rota.aba === "ranking" && <Ranking rota={rota} />}
+      {rota.aba === "mercador" && <Mercador />}
+      {rota.aba === "ouro" && <OuroHistorico />}
       {rota.aba === "historico" && <Historico rota={rota} />}
       {rota.aba === "perfil" && <Perfil />}
       <nav className="abas" aria-label="Seções">

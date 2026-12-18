@@ -1,17 +1,14 @@
-// Regras puras do Acordei: dia e hora de Brasília, janela de check-in, escudo de fim de semana e ranking.
+// Regras puras do Acordei: dia e hora de Brasília, início do dia, escudo de fim de semana, ranking, ouro e metas.
 // Sem Firebase aqui: tudo é função de dados, para testar sem rede (npm test). As regras do Firestore repetem a janela e o fuso.
 
 export const TZ = "America/Sao_Paulo";
 
-/** Janela em que o "Acordei!" vale, em minutos desde a meia-noite de Brasília: das 03:00 até antes das 13:00. */
+/** O "Acordei!" vale do começo do dia, às 03:00 em Brasília, até a meia-noite. Quem acorda tarde só fica mais abaixo no ranking. */
 export const JANELA = {
-  inicio: Number(import.meta.env?.VITE_HORA_MIN ?? 3) * 60,
-  fim: Number(import.meta.env?.VITE_HORA_MAX ?? 13) * 60
+  inicio: Number(import.meta.env?.VITE_HORA_MIN ?? 3) * 60
 };
 /** Tempo para desfazer o check-in de um toque sem querer. */
 export const DESFAZER_MS = 5 * 60 * 1000;
-/** Dias que o app carrega do Firestore (o maior período do ranking, mais uma folga). */
-export const DIAS_CARREGADOS = 35;
 
 export type Periodo = 7 | 30;
 
@@ -51,12 +48,10 @@ export const weekday = (key: string): number => utcNoon(key).getUTCDay();
 /** Sábado e domingo: os dias que o escudo protege. */
 export const isDiaBlindavel = (key: string): boolean => [6, 0].includes(weekday(key));
 
-export type EstadoJanela = "antes" | "aberta" | "depois";
+export type EstadoJanela = "antes" | "aberta";
 export function estadoJanela(d: Date): EstadoJanela {
-  const m = minutosDoDia(d);
-  return m < JANELA.inicio ? "antes" : m >= JANELA.fim ? "depois" : "aberta";
+  return minutosDoDia(d) < JANELA.inicio ? "antes" : "aberta";
 }
-export const horaJanela = (m: number): string => fmtMin(m);
 
 /** O check-in de `p` no dia `day` entra nas contas dele? Não entra se o escudo está ligado e o dia é sábado ou domingo. */
 export const conta = (p: Pick<Perfil, "shield">, day: string): boolean => !(p.shield && isDiaBlindavel(day));
@@ -131,3 +126,106 @@ export const rotuloDia = (key: string): string => `${NOMES_DIA[weekday(key)]} ${
 export const USUARIO_RE = /^[a-z0-9_.]{3,20}$/;
 export const normalizaUsuario = (s: string): string => s.trim().toLowerCase();
 export const emailDe = (usuario: string): string => `${usuario}@acordei.local`;
+
+// ---------- Ouro, metas e compras ----------
+// O ouro nunca é guardado: é refeito do zero a partir dos check-ins, das metas e das compras. Por isso vale desde o primeiro dia e ninguém infla o saldo.
+// O escudo só protege o ranking: sábado e domingo blindados rendem ouro normalmente.
+
+export interface Meta {
+  uid: string;
+  /** Primeiro dia em que a meta vale. Mudar a meta vale a partir do dia seguinte, então é sempre "amanhã" no momento de salvar. */
+  desde: string;
+  /** Hora da meta, em minutos desde a meia-noite. */
+  min: number;
+}
+export interface Compra {
+  id: string;
+  uid: string;
+  item: string;
+  preco: number;
+  at: Date;
+}
+export interface Item {
+  id: string;
+  nome: string;
+  preco: number;
+  texto: string;
+}
+/** Catálogo do Mercador. O id e o preço também estão em firestore.rules. Mudou aqui, mude lá. */
+export const CATALOGO: Item[] = [
+  { id: "magicka", nome: "Noite de Magicka", preco: 25, texto: "Quatro magos, um raio amigo e muita gente atingida pelo próprio feitiço. Chame a turma." }
+];
+export const itemDe = (id: string): Item | undefined => CATALOGO.find(i => i.id === id);
+
+/** Limites do seletor de meta (as regras aceitam de 03:00 a 23:59). */
+export const META = { min: 4 * 60, max: 12 * 60, passo: 15, padrao: 6 * 60 };
+
+/** Bônus por cumprir a meta, de acordo com o quanto ela é ousada: até 07:00 +3, até 09:00 +2, até 11:00 +1, depois disso 0. */
+export const FAIXAS_META = [
+  { ate: 7 * 60, bonus: 3, rotulo: "05:00 às 07:00" },
+  { ate: 9 * 60, bonus: 2, rotulo: "07:01 às 09:00" },
+  { ate: 11 * 60, bonus: 1, rotulo: "09:01 às 11:00" },
+  { ate: Infinity, bonus: 0, rotulo: "11:01 em diante" }
+];
+export const bonusMeta = (min: number): number => FAIXAS_META.find(f => min <= f.ate)!.bonus;
+
+/** A meta que valia em `day` para `uid`: a mais recente com `desde` até esse dia. Sem meta, null. */
+export function metaDoDia(metas: Meta[], uid: string, day: string): number | null {
+  let achada: Meta | undefined;
+  for (const m of metas) if (m.uid === uid && m.desde <= day && (!achada || m.desde > achada.desde)) achada = m;
+  return achada ? achada.min : null;
+}
+
+export interface OuroDia {
+  day: string;
+  /** Sempre 1: o próprio check-in. */
+  checkin: number;
+  /** Pessoas que registraram depois de você no mesmo dia (quem não registrou não conta). */
+  depois: number;
+  meta: number | null;
+  bateu: boolean;
+  bonus: number;
+  total: number;
+}
+
+/** O ouro ganho por `uid`, dia a dia (do mais recente ao mais antigo): 1 por registrar, 1 por cada pessoa que registrou depois, e o bônus da meta cumprida. */
+export function ouroDosDias(uid: string, checkins: Checkin[], metas: Meta[]): OuroDia[] {
+  const porDia = new Map<string, Checkin[]>();
+  for (const c of checkins) {
+    const l = porDia.get(c.day);
+    if (l) l.push(c); else porDia.set(c.day, [c]);
+  }
+  const out: OuroDia[] = [];
+  for (const c of checkins) {
+    if (c.uid !== uid) continue;
+    const t = c.at.getTime();
+    const depois = (porDia.get(c.day) ?? []).filter(o => o.uid !== uid && o.at.getTime() > t).length;
+    const meta = metaDoDia(metas, uid, c.day);
+    const bateu = meta !== null && Math.floor(minutosDoDia(c.at)) <= meta;
+    const bonus = bateu ? bonusMeta(meta) : 0;
+    out.push({ day: c.day, checkin: 1, depois, meta, bateu, bonus, total: 1 + depois + bonus });
+  }
+  return out.sort((a, b) => (a.day < b.day ? 1 : -1));
+}
+
+export const ouroGanho = (uid: string, checkins: Checkin[], metas: Meta[]): number => ouroDosDias(uid, checkins, metas).reduce((s, d) => s + d.total, 0);
+export const ouroGasto = (uid: string, compras: Compra[]): number => compras.filter(c => c.uid === uid).reduce((s, c) => s + c.preco, 0);
+/** O saldo é o que foi ganho menos o que foi gasto no Mercador. */
+export const saldoOuro = (uid: string, checkins: Checkin[], metas: Meta[], compras: Compra[]): number => ouroGanho(uid, checkins, metas) - ouroGasto(uid, compras);
+
+/** Dias seguidos com a meta cumprida, até hoje. Sábado e domingo blindados são pulados: não quebram nem somam. Hoje sem check-in ainda não quebra a sequência (o dia não acabou). */
+export function sequenciaMeta(perfil: Pick<Perfil, "uid" | "shield">, checkins: Checkin[], metas: Meta[], hoje: string): number {
+  const meus = new Map(checkins.filter(c => c.uid === perfil.uid).map(c => [c.day, c]));
+  let seq = 0;
+  // Sem nenhum check-in, não há onde a sequência começar; o limite evita laço infinito.
+  const primeiro = [...meus.keys()].sort()[0];
+  if (!primeiro) return 0;
+  for (let d = hoje; d >= primeiro; d = addDays(d, -1)) {
+    if (!conta(perfil, d)) continue;
+    const c = meus.get(d);
+    if (!c) { if (d === hoje) continue; break; }
+    const meta = metaDoDia(metas, perfil.uid, d);
+    if (meta !== null && Math.floor(minutosDoDia(c.at)) <= meta) seq++; else break;
+  }
+  return seq;
+}
