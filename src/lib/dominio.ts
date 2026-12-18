@@ -10,8 +10,6 @@ export const JANELA = {
 };
 /** Tempo para desfazer o check-in de um toque sem querer. */
 export const DESFAZER_MS = 5 * 60 * 1000;
-/** Dias com check-in contado (fora os blindados) para entrar no ranking de cada período. */
-export const MIN_DIAS: Record<Periodo, number> = { 7: 3, 30: 10 };
 /** Dias que o app carrega do Firestore (o maior período do ranking, mais uma folga). */
 export const DIAS_CARREGADOS = 35;
 
@@ -108,13 +106,12 @@ export function linhas(perfis: Perfil[], checkins: Checkin[], hoje: string, peri
   });
 }
 
-/** Ranking de um período: quem tem o mínimo de dias entra, em ordem de média (a hora mostrada na tela); os demais ficam à parte. */
+/** Ranking de um período: entra quem tem pelo menos um dia contado (sem mínimo), em ordem de média (a hora mostrada na tela). Quem não tem nenhum fica à parte. A contagem de dias vai junto de cada linha. */
 export function ranking(perfis: Perfil[], checkins: Checkin[], hoje: string, periodo: Periodo): { ranqueados: Linha[]; fora: Linha[] } {
   const todas = linhas(perfis, checkins, hoje, periodo);
-  const min = MIN_DIAS[periodo];
   const arred = (l: Linha) => Math.round(l.media);
   const ranqueados = todas
-    .filter(l => l.dias >= min)
+    .filter(l => l.dias >= 1)
     .sort((a, b) => arred(a) - arred(b) || b.dias - a.dias || b.vitorias - a.vitorias || a.perfil.nick.localeCompare(b.perfil.nick, "pt-BR"));
   const igual = (a: Linha, b: Linha) => arred(a) === arred(b) && a.dias === b.dias && a.vitorias === b.vitorias;
   ranqueados.forEach((l, i) => {
@@ -123,7 +120,7 @@ export function ranking(perfis: Perfil[], checkins: Checkin[], hoje: string, per
   ranqueados.forEach((l, i) => {
     l.empate = (i > 0 && igual(ranqueados[i - 1], l)) || (i < ranqueados.length - 1 && igual(l, ranqueados[i + 1]));
   });
-  const fora = todas.filter(l => l.dias < min).sort((a, b) => b.dias - a.dias || a.perfil.nick.localeCompare(b.perfil.nick, "pt-BR"));
+  const fora = todas.filter(l => l.dias === 0).sort((a, b) => b.dias - a.dias || a.perfil.nick.localeCompare(b.perfil.nick, "pt-BR"));
   return { ranqueados, fora };
 }
 

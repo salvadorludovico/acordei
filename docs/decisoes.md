@@ -20,10 +20,10 @@ Tomadas sem consulta ao dono, que pediu para não ser perguntado. Para mudar uma
 ## Ranking (7 e 30 dias)
 
 - O período são os últimos 7 ou 30 dias, contando hoje.
-- Média da hora de acordar **só dos dias com check-in contado**. Faltar num dia útil não piora a média, mas também não conta como dia: quem registra pouco não aparece.
-- Mínimo para entrar no ranking: 3 dias contados em 7 dias, 10 dias contados em 30 dias. Quem tem menos fica numa lista à parte, "Ainda sem ranking", com a contagem (`2 de 3 dias`). Escolha de julgamento: o mínimo evita que um único dia cedo ganhe do resto.
+- Média da hora de acordar **só dos dias com check-in contado**. Faltar num dia útil não piora a média, mas também não conta como dia: a contagem de dias ao lado mostra quanto a média representa.
+- Sem mínimo de dias: o ranking mostra todo mundo a partir do primeiro check-in contado (decisão do dono). Por isso a contagem de dias aparece ao lado de cada pessoa ("1 dia · 0 vitórias"): uma média de 1 dia é visivelmente uma média de 1 dia. Quem não tem nenhum dia contado no período fica numa lista à parte, "Sem check-in no período".
 - Ordem: média arredondada ao minuto (o que aparece na tela), depois mais dias contados, depois mais vitórias, depois apelido. Empate é mesma média no minuto, mesmos dias e mesmas vitórias: as pessoas dividem a posição e a linha diz "empate".
-- Vitória ("primeiro do dia"): o check-in contado mais cedo do dia, desde que haja pelo menos dois contados naquele dia (sozinho não vence). Conta mesmo para quem ainda não tem o mínimo de dias.
+- Vitória ("primeiro do dia"): o check-in contado mais cedo do dia, desde que haja pelo menos dois contados naquele dia (sozinho não vence).
 
 ## Escudo de fim de semana ("Blindar sexta a domingo")
 

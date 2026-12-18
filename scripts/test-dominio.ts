@@ -29,7 +29,7 @@ const P = (uid: string, shield = false): Perfil => ({ uid, username: uid, nick: 
 const C = (uid: string, day: string, hm: string): Checkin => ({ uid, day, at: em(day, hm) });
 const HOJE = "2026-12-21"; // segunda; últimos 7 dias: 15 (ter) a 21 (seg)
 
-t("média só dos dias com check-in, mínimo de dias e vitórias", () => {
+t("média só dos dias com check-in, sem mínimo de dias, e vitórias", () => {
   const perfis = [P("ana"), P("bia"), P("caio")];
   const cs = [
     C("ana", "2026-12-21", "06:00"), C("ana", "2026-12-17", "06:30"), C("ana", "2026-12-16", "07:00"),
@@ -37,14 +37,15 @@ t("média só dos dias com check-in, mínimo de dias e vitórias", () => {
     C("caio", "2026-12-21", "04:00"), C("caio", "2026-12-17", "04:00")
   ];
   const { ranqueados, fora } = ranking(perfis, cs, HOJE, 7);
-  assert.deepEqual(ranqueados.map(l => l.perfil.uid), ["ana", "bia"]); // ana 06:30, bia 07:00
-  assert.equal(fmtMin(ranqueados[0].media), "06:30");
-  assert.equal(fmtMin(ranqueados[1].media), "07:00");
-  assert.deepEqual(fora.map(l => [l.perfil.uid, l.dias]), [["caio", 2]]); // caio acorda cedo mas só tem 2 dias
+  assert.deepEqual(ranqueados.map(l => l.perfil.uid), ["caio", "ana", "bia"]); // caio 04:00 (2 dias), ana 06:30, bia 07:00
+  assert.equal(fmtMin(ranqueados[1].media), "06:30");
+  assert.equal(fmtMin(ranqueados[2].media), "07:00");
+  assert.deepEqual(ranqueados.map(l => l.dias), [2, 3, 3]); // a contagem de dias vem junto
+  assert.deepEqual(fora, []);
   const v = Object.fromEntries(ranqueados.map(l => [l.perfil.uid, l.vitorias]));
-  assert.deepEqual(v, { ana: 1, bia: 0 }); // caio (fora do ranking) venceu os dias 21 e 17; a ana venceu o dia 16
+  assert.deepEqual(v, { caio: 2, ana: 1, bia: 0 });
 });
-t("vitória conta mesmo para quem está fora do ranking, e exige dois no dia", () => {
+t("vitória exige dois contados no dia", () => {
   const perfis = [P("ana"), P("bia")];
   const dias = ["2026-12-21", "2026-12-20"];
   const cs = [C("ana", "2026-12-21", "06:00"), C("bia", "2026-12-21", "05:00"), C("ana", "2026-12-20", "04:00")];
@@ -73,6 +74,11 @@ t("empate: mesma média, dias e vitórias", () => {
   ds.forEach((d, i) => { cs.push(C("ana", d, i % 2 ? "07:00" : "06:00"), C("bia", d, i % 2 ? "06:00" : "07:00"), C("caio", d, "08:00")); });
   const { ranqueados } = ranking(perfis, cs, HOJE, 7);
   assert.deepEqual(ranqueados.map(l => [l.perfil.uid, l.pos, l.empate]), [["ana", 1, true], ["bia", 1, true], ["caio", 3, false]]);
+});
+t("quem não registrou no período fica fora, e quem tem 1 dia entra", () => {
+  const { ranqueados, fora } = ranking([P("ana"), P("bia")], [C("ana", "2026-12-21", "06:00")], HOJE, 7);
+  assert.deepEqual(ranqueados.map(l => [l.perfil.uid, l.dias]), [["ana", 1]]);
+  assert.deepEqual(fora.map(l => l.perfil.uid), ["bia"]);
 });
 t("checkins fora do período não entram", () => {
   const l = linhas([P("ana")], [C("ana", "2026-12-10", "06:00"), C("ana", "2026-12-21", "06:00")], HOJE, 7);
