@@ -7,6 +7,7 @@ const GRADES = {
   calendario: ["..x.....x..", "xxxxxxxxxxx", "x.........x", "xxxxxxxxxxx", "x.x.x.x.x.x", "x.........x", "x.x.x.x.x.x", "x.........x", "x.x.x.x.x.x", "x.........x", "xxxxxxxxxxx"],
   pessoa: ["...xxxxx...", "..xxxxxxx..", "..xxxxxxx..", "..xxxxxxx..", "...xxxxx...", ".....x.....", ".xxxxxxxxx.", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx"],
   escudo: ["xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", ".xxxxxxxxx.", ".xxxxxxxxx.", "..xxxxxxx..", "...xxxxx...", "....xxx....", ".....x....."],
+  desfazer: ["..x........", ".xx........", "xxxxxxxxx..", ".xx.....xx.", "..x......xx", ".........xx", ".........xx", "........xx.", "..xxxxxxx..", "...........", "..........."],
   chapeu: [".....x.....", "....xxx....", "....xxx....", "...xxxxx...", "...xxxxx...", "..xxxxxxx..", "..xxxxxxx..", ".xxxxxxxxx.", "...........", "xxxxxxxxxxx", "xxxxxxxxxxx"],
   bolsa: ["....xxx....", "...x...x...", "...x...x...", "..xxxxxxx..", ".xxxxxxxxx.", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", ".xxxxxxxxx.", "..xxxxxxx.."],
   coroa: ["x....x....x", "xx..xxx..xx", "xxx.xxx.xxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "xxxxxxxxxxx", "...........", "...........", "...........", "..........."]

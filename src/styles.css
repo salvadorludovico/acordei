@@ -179,7 +179,9 @@ input:focus { outline: 3px solid var(--ouro); outline-offset: 0; }
 .toldo::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: -15px; height: 15px; background: radial-gradient(circle at 14px 0, #b5342c 13px, transparent 14px) 0 0 / 28px 15px repeat-x, radial-gradient(circle at 42px 0, #f0e1c0 13px, transparent 14px) 0 0 / 56px 15px repeat-x; }
 .balcao { width: 100%; min-height: 138px; margin-top: -3px; padding-top: 18px; display: flex; justify-content: center; align-items: flex-end; background: linear-gradient(#1d1428, #2b1d3a); border: 3px solid var(--line); border-top: 0; border-bottom: 14px solid #6b4426; box-shadow: 0 4px 0 var(--line); }
 .balcao img { margin-bottom: -2px; }
-.fala p { font-size: 15px; font-style: italic; }
+.desfazer { width: 44px; height: 44px; display: grid; place-items: center; background: var(--madeira); border: 3px solid var(--line); border-radius: 6px; box-shadow: 0 3px 0 var(--line); color: var(--tx2); }
+.desfazer:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.desfazer:disabled { opacity: .5; }
 .item { display: flex; flex-direction: column; gap: 10px; }
 .item-topo { display: flex; gap: 12px; align-items: flex-start; }
 .item-topo b { font-size: 16px; }

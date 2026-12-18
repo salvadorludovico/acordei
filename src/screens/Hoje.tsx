@@ -20,7 +20,6 @@ export function Hoje() {
   const dormindo = perfis.filter(p => !deHoje.some(c => c.uid === p.uid)).sort((a, b) => a.nick.localeCompare(b.nick, "pt-BR"));
   const janela = estadoJanela(agora);
   const podeDesfazer = !!meu && agora.getTime() - meu.at.getTime() < DESFAZER_MS;
-  const posMeu = meu ? deHoje.findIndex(c => c.uid === user.uid) + 1 : 0;
 
   async function acordei() {
     if (!navigator.onLine) return setErro("Sem conexão. O Acordei só vale com internet, porque a hora vem do servidor.");
@@ -56,8 +55,8 @@ export function Hoje() {
             <Sprite char={perfil.char} pose="acordado" size={112} />
             <p className="px pequeno">Bom dia, {perfil.nick}!</p>
             <p className="hora">{fmtMin(minutosDoDia(meu.at))}</p>
-            <p className="sub">{posMeu === 1 ? "Você foi o primeiro a acordar hoje." : `Você foi o ${posMeu}º a acordar hoje.`}{bloqueado && " Hoje não conta no seu ranking (escudo)."}</p>
-            {podeDesfazer && <button className="link" disabled={ocupado} onClick={desfazer}>Foi sem querer? Desfazer</button>}
+            {bloqueado && <p className="sub">Hoje não conta no seu ranking (escudo).</p>}
+            {podeDesfazer && <button type="button" className="desfazer" disabled={ocupado} onClick={desfazer} aria-label="Desfazer o Acordei!" title="Desfazer"><Icone nome="desfazer" size={22} /></button>}
           </>
         ) : (
           <>

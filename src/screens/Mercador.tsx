@@ -36,7 +36,6 @@ export function Mercador() {
         <div className="toldo" />
         <div className="balcao"><Sprite char="goblin" pose="acordado" size={96} /></div>
       </div>
-      <Cartao destaque className="fala"><p>Psiu, {perfil.nick}! Ouro bom a essa hora? Tenho mercadoria rara, mas não faço fiado.</p></Cartao>
 
       <Titulo>Na prateleira</Titulo>
       {CATALOGO.map(item => {
