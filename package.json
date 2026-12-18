@@ -1,0 +1,33 @@
+{
+  "name": "acordei",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "sprites": "node scripts/gerar-sprites.mjs",
+    "test": "node --experimental-strip-types scripts/test-dominio.ts",
+    "rules:test": "npx --yes firebase-tools@15.33.0 emulators:exec --only firestore --project demo-acordei \"node scripts/test-rules.mjs\"",
+    "preview": "vite preview",
+    "dev:demo": "VITE_EMULATOR=1 VITE_HORA_MIN=0 VITE_HORA_MAX=24 VITE_FIREBASE_API_KEY=demo VITE_FIREBASE_AUTH_DOMAIN=localhost VITE_FIREBASE_PROJECT_ID=demo-acordei VITE_FIREBASE_APP_ID=demo vite --port 5199",
+    "emuladores": "npx --yes firebase-tools@15.33.0 emulators:start --only auth,firestore --project demo-acordei"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "firebase": "11.10.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "sharp": "^0.35.6",
+    "typescript": "5.7.3",
+    "vite": "6.4.4",
+    "vite-plugin-pwa": "0.21.2"
+  }
+}

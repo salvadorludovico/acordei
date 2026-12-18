@@ -1,0 +1,129 @@
+// Teste das regras do Firestore (firestore.rules) no emulador, falando com a API REST dele. Rode com `npm run rules:test` (precisa de Java).
+// Nunca toca no Firebase de verdade: sem o emulador, o script nem começa.
+// O relógio do emulador é o real, então a janela das 03:00 às 13:00 é trocada no texto das regras: `true` (sempre aberta) ou `false` (sempre fechada).
+import fs from "node:fs";
+
+const HOST = process.env.FIRESTORE_EMULATOR_HOST;
+if (!HOST) { console.error("Rode pelo emulador: npm run rules:test"); process.exit(1); }
+const PROJECT = process.env.GCLOUD_PROJECT || "demo-acordei";
+const ROOT = `projects/${PROJECT}/databases/(default)/documents`;
+const BASE = `http://${HOST}/v1/${ROOT}`;
+
+const JANELA = "h >= 3 && h < 13";
+const fonte = fs.readFileSync("firestore.rules", "utf8");
+if (!fonte.includes(JANELA)) { console.error("A condição da janela mudou em firestore.rules; ajuste JANELA no teste."); process.exit(1); }
+async function regras(janela) {
+  const r = await fetch(`http://${HOST}/emulator/v1/projects/${PROJECT}:securityRules`, {
+    method: "PUT", body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: fonte.replace(JANELA, String(janela)) }] } })
+  });
+  if (!r.ok) throw new Error(`Não carregou as regras: ${await r.text()}`);
+}
+
+const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
+/** Token sem assinatura, que o emulador aceita. "owner" passa por cima das regras. O e-mail segue o do app: <usuario>@acordei.local. */
+const token = (uid, email) => uid === "owner" ? "owner" : `${b64({ alg: "none", typ: "JWT" })}.${b64({
+  iss: `https://securetoken.google.com/${PROJECT}`, aud: PROJECT, sub: uid, user_id: uid, email: email ?? `${uid}@acordei.local`,
+  iat: 1, exp: 9999999999, auth_time: 1, firebase: { sign_in_provider: "password", identities: {} }
+})}.`;
+const headers = (uid, email) => ({ "content-type": "application/json", ...(uid ? { authorization: `Bearer ${token(uid, email)}` } : {}) });
+
+const enc = v => v === null ? { nullValue: null }
+  : typeof v === "string" ? { stringValue: v }
+  : typeof v === "boolean" ? { booleanValue: v }
+  : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+  : v instanceof Date ? { timestampValue: v.toISOString() }
+  : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } };
+const fields = o => enc(o).mapValue.fields;
+
+const set = (path, data, agora = []) => ({ update: { name: `${ROOT}/${path}`, fields: fields(data) }, ...(agora.length ? { updateTransforms: agora.map(f => ({ fieldPath: f, setToServerValue: "REQUEST_TIME" })) } : {}) });
+const patch = (path, data, mask) => ({ update: { name: `${ROOT}/${path}`, fields: fields(data) }, updateMask: { fieldPaths: mask } });
+const del = path => ({ delete: `${ROOT}/${path}` });
+
+async function status(res) {
+  if (res.ok) return "ok";
+  if (res.status === 403) return "denied";
+  throw new Error(`Resposta inesperada ${res.status}: ${await res.text()}`);
+}
+const commit = (uid, ...writes) => fetch(`${BASE}:commit`, { method: "POST", headers: headers(uid), body: JSON.stringify({ writes }) }).then(status);
+const commitE = (uid, email, ...writes) => fetch(`${BASE}:commit`, { method: "POST", headers: headers(uid, email), body: JSON.stringify({ writes }) }).then(status);
+const read = (uid, path, email) => fetch(`${BASE}/${path}`, { headers: headers(uid, email) }).then(r => r.status === 404 ? "ok" : status(r));
+const reset = () => fetch(`http://${HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: "DELETE" });
+
+let pass = 0; const fails = [];
+async function expect(want, label, p) { const got = await p; if (got === want) pass++; else fails.push(`${label}: esperava ${want}, veio ${got}`); }
+const ok = (l, p) => expect("ok", l, p);
+const no = (l, p) => expect("denied", l, p);
+
+// Dia de Brasília (UTC-3) agora, como as regras calculam.
+const local = new Date(Date.now() - 3 * 3600e3);
+const dia = local.toISOString().slice(0, 10);
+const ontem = new Date(local.getTime() - 86400e3).toISOString().slice(0, 10);
+const perfil = (u, extra = {}) => ({ username: u, nick: u.toUpperCase(), char: "sapo", shield: false, grupo: "global", ...extra });
+/** O que o app faz na primeira entrada: reserva do usuário e perfil na mesma gravação. */
+const cadastro = (uid, extra) => commit(uid, set(`acordei_usernames/${uid}`, { uid }), set(`acordei_users/${uid}`, perfil(uid, extra), ["createdAt"]));
+const acordei = (uid, d = dia, extra = {}) => commit(uid, set(`acordei_checkins/${uid}_${d}`, { uid, day: d, ...extra }, ["at"]));
+
+await regras(true);
+
+// ---------- Perfil e usuário ----------
+await ok("cadastro: reserva + perfil", cadastro("ana"));
+await no("cadastro: nome já reservado (e perfil de outra pessoa)", commit("ana2", set("acordei_usernames/ana", { uid: "ana2" }), set("acordei_users/ana2", perfil("ana2"), ["createdAt"])));
+await no("cadastro: perfil sem a reserva", commit("bia", set("acordei_users/bia", perfil("bia"), ["createdAt"])));
+await no("cadastro: reserva de nome que não é o do e-mail", commit("bia", set("acordei_usernames/outro", { uid: "bia" }), set("acordei_users/bia", perfil("bia"), ["createdAt"])));
+await no("cadastro: perfil com username diferente do e-mail", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", perfil("bia", { username: "ana" }), ["createdAt"])));
+await no("cadastro: personagem inexistente", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", perfil("bia", { char: "dragao" }), ["createdAt"])));
+await no("cadastro: apelido de 1 letra", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", perfil("bia", { nick: "B" }), ["createdAt"])));
+await no("cadastro: apelido de 21 letras", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", perfil("bia", { nick: "x".repeat(21) }), ["createdAt"])));
+await no("cadastro: grupo diferente de global", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", perfil("bia", { grupo: "outro" }), ["createdAt"])));
+await no("cadastro: campo extra", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", perfil("bia", { admin: true }), ["createdAt"])));
+await no("cadastro: createdAt de mentira", commit("bia", set("acordei_usernames/bia", { uid: "bia" }), set("acordei_users/bia", { ...perfil("bia"), createdAt: new Date("2020-01-01") })));
+await no("cadastro: e-mail de fora do app", commitE("gma", "gma@gmail.com", set("acordei_usernames/gma", { uid: "gma" }), set("acordei_users/gma", perfil("gma"), ["createdAt"])));
+await ok("cadastro: a Bia (cadastro limpo)", cadastro("bia"));
+await ok("perfil: trocar apelido", commit("ana", patch("acordei_users/ana", { nick: "Aninha" }, ["nick"])));
+await ok("perfil: trocar personagem", commit("ana", patch("acordei_users/ana", { char: "lagarto" }, ["char"])));
+await ok("perfil: ligar o escudo", commit("ana", patch("acordei_users/ana", { shield: true }, ["shield"])));
+await no("perfil: escudo não booleano", commit("ana", patch("acordei_users/ana", { shield: "sim" }, ["shield"])));
+await no("perfil: trocar username", commit("ana", patch("acordei_users/ana", { username: "bia" }, ["username"])));
+await no("perfil: mexer no perfil de outra pessoa", commit("bia", patch("acordei_users/ana", { nick: "Hack" }, ["nick"])));
+await no("perfil: apagar o próprio", commit("ana", del("acordei_users/ana")));
+await no("reserva: alterar", commit("ana", set("acordei_usernames/ana", { uid: "bia" })));
+await no("reserva: apagar", commit("ana", del("acordei_usernames/ana")));
+await ok("perfis: leitura logada", read("bia", "acordei_users/ana"));
+await no("perfis: leitura sem login", read(null, "acordei_users/ana"));
+await no("perfis: leitura com e-mail de fora do app", read("gma", "acordei_users/ana", "gma@gmail.com"));
+
+// ---------- Check-in ----------
+await ok("check-in de hoje", acordei("ana"));
+await ok("check-in da Bia", acordei("bia"));
+await no("check-in repetido no dia", acordei("ana"));
+await no("check-in de ontem", acordei("bia", ontem));
+await no("check-in no nome de outra pessoa", commit("bia", set(`acordei_checkins/ana_${dia}x`, { uid: "ana", day: dia }, ["at"])));
+await no("check-in com uid de outra pessoa", commit("bia", set(`acordei_checkins/bia_${dia}`, { uid: "ana", day: dia }, ["at"])));
+await no("check-in sem perfil", acordei("caio"));
+await reset(); await cadastro("ana"); await cadastro("bia");
+await no("check-in com hora digitada", commit("ana", set(`acordei_checkins/ana_${dia}`, { uid: "ana", day: dia, at: new Date(Date.now() - 3600e3) })));
+await no("check-in com campo extra", acordei("ana", dia, { min: 1 }));
+await no("check-in com id fora do padrão", commit("ana", set(`acordei_checkins/qualquer`, { uid: "ana", day: dia }, ["at"])));
+await ok("check-in válido depois dos negados", acordei("ana"));
+await no("editar o check-in", commit("ana", patch(`acordei_checkins/ana_${dia}`, { day: ontem }, ["day"])));
+await no("apagar o check-in de outra pessoa", commit("bia", del(`acordei_checkins/ana_${dia}`)));
+await ok("desfazer o próprio check-in logo depois", commit("ana", del(`acordei_checkins/ana_${dia}`)));
+await ok("registrar de novo depois de desfazer", acordei("ana"));
+await ok("leitura dos check-ins", read("bia", `acordei_checkins/ana_${dia}`));
+await no("leitura dos check-ins sem login", read(null, `acordei_checkins/ana_${dia}`));
+// Check-in antigo (criado pelo dono do projeto, que passa por cima das regras): passou dos 5 minutos, não desfaz mais.
+await commit("owner", set(`acordei_checkins/bia_${ontem}`, { uid: "bia", day: ontem, at: new Date(Date.now() - 10 * 60e3) }));
+await no("desfazer depois de 5 minutos", commit("bia", del(`acordei_checkins/bia_${ontem}`)));
+await commit("owner", set(`acordei_checkins/bia_2020-01-01`, { uid: "bia", day: "2020-01-01", at: new Date(Date.now() - 10 * 60e3) }));
+await ok("desfazer dentro de 5 minutos (check-in recém-criado pelo dono)", commit("owner", set(`acordei_checkins/bia_x`, { uid: "bia", day: dia, at: new Date(Date.now() - 60e3) })));
+await ok("desfazer recente", commit("bia", del(`acordei_checkins/bia_x`)));
+
+// ---------- Janela fechada ----------
+await regras(false);
+await reset(); await commit("owner", set("acordei_users/ana", { ...perfil("ana"), createdAt: new Date() }));
+await no("check-in fora da janela de horário", acordei("ana"));
+await regras(true);
+await ok("check-in com a janela aberta", acordei("ana"));
+
+if (fails.length) { console.error(`${fails.length} falha(s):\n- ${fails.join("\n- ")}`); process.exit(1); }
+console.log(`${pass} verificações das regras passaram`);
